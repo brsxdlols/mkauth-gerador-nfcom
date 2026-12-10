@@ -84,7 +84,9 @@ $(document).ready(function() {
 
 <?php
 
-$busca      = $_GET['busca'] ?? '';
+require_once __DIR__ . '/nfcom_pagination.php';
+bf_nfcom_prepare_filters($link);
+$busca = mysqli_real_escape_string($link, $_GET['busca']);
 $mes_get    = $_GET['mes'] ?? date('m');
 $ano_get    = $_GET['ano'] ?? date('Y');
 $status_cap = $_GET['status'] ?? '%';
@@ -94,21 +96,6 @@ $mes_get = str_pad($mes_get, 2, '0', STR_PAD_LEFT);
 $data_inicial_sql = "$ano_get-$mes_get-01";
 $data_final_sql   = date('Y-m-t', strtotime($data_inicial_sql));
 
-$servicos_avulsos = [];
-$q_mlanc = mysqli_query($link, "SELECT idlanc, tipo, SUM(valor) AS total_valor FROM sis_mlanc GROUP BY idlanc, tipo");
-if ($q_mlanc && mysqli_num_rows($q_mlanc) > 0) {
-    while ($m = mysqli_fetch_assoc($q_mlanc)) {
-        $idlanc = $m['idlanc'];
-        $valor  = (float)$m['total_valor'];
-        $tipo   = strtolower(trim($m['tipo']));
-        if (!isset($servicos_avulsos[$idlanc])) $servicos_avulsos[$idlanc] = 0;
-        if ($tipo === 'desconto') {
-            $servicos_avulsos[$idlanc] -= $valor;
-        } else {
-            $servicos_avulsos[$idlanc] += $valor;
-        }
-    }
-}
 
 $ano  = $ano_get;
 $ano2 = substr($ano, 2, 2);
@@ -159,11 +146,11 @@ WHERE
     AND n.emissao BETWEEN '$data_inicial_sql' AND '$data_final_sql'
     AND l.status LIKE '$status_cap'
     AND n.status = 'CONCLUIDO'
-ORDER BY c.nome ASC
+ORDER BY c.nome ASC, n.uuid_nfcom ASC
 ";
 
 
-$result = mysqli_query($link, $query);
+list($result, $servicos_avulsos, $bfPage) = bf_nfcom_page_query($link, $query, 'tit_id');
 
 $total_concluidas = mysqli_num_rows($result);
 
@@ -181,6 +168,7 @@ while ($r = mysqli_fetch_array($result)) {
 mysqli_data_seek($result, 0);
 ?>
 
+<?php bf_nfcom_pagination($bfPage); ?>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -261,7 +249,7 @@ document.addEventListener("DOMContentLoaded", function() {
     <div class="d-flex align-items-center gap-2">
         <i class="bi bi-cash-stack text-primary fs-3"></i>
         <div>
-            <small class="text-muted d-block lh-1">Total Faturado</small>
+            <small class="text-muted d-block lh-1">Faturado nesta página</small>
             <strong class="text-primary fw-bold fs-4">
                 R$ <?php echo number_format($total_valor, 2, ',', '.'); ?>
             </strong>
@@ -271,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function() {
     <div class="d-flex align-items-center gap-2">
         <i class="bi bi-check2-circle text-success fs-3"></i>
         <div>
-            <small class="text-muted d-block lh-1">Total Recebido</small>
+            <small class="text-muted d-block lh-1">Recebido nesta página</small>
             <strong class="text-success fw-bold fs-4">
                 R$ <?php echo number_format($total_valor_pago, 2, ',', '.'); ?>
             </strong>
@@ -399,11 +387,12 @@ echo "
       |
 
       <button type='button' class='btn btn-link p-0 text-decoration-none text-primary btn-nfcom-single'
-        data-action='../../nfcom_imprimir.hhvm' 
+        data-action='print_xml.php' 
         data-id='$uuid_nfcom'>
         <i class='bi bi-printer-fill'></i> 
       </button>
 |
+      <button type='button' class='btn btn-link btn-nfcom-single' data-action='print_xml.php' data-download='1' data-id='$uuid_nfcom' title='Baixar DANFE-COM em PDF'>Baixar PDF</button> |
       <button type='button' class='btn btn-link p-0 text-decoration-none text-warning btn-nfcom-single'
         data-action='../../send_nfcom.hhvm' 
         data-id='$uuid_nfcom'>
@@ -452,7 +441,7 @@ echo "
     <div class="d-flex align-items-center gap-3 ms-2 flex-wrap">
       <button type="button"
         class="btn btn-outline-primary btn-nfcom-action d-flex align-items-center gap-2"
-        data-action="../../nfcom_imprimir.hhvm"
+        data-action="print_xml.php"
         title="Imprimir NFCom selecionadas">
         <i class="bi bi-printer-fill"></i>
       </button>
@@ -472,7 +461,8 @@ echo "
         <span class="d-none d-md-inline">XMLs ZIP</span>
       </button>
 
-      <a href="../../conf_nfcom.hhvm"
+      <button type="button" class="btn btn-outline-primary btn-nfcom-action" data-action="print_xml.php" data-download="1">Baixar PDF selecionadas (até 50)</button>
+<a href="../../conf_nfcom.hhvm"
         title="Configurar NFCom"
         class="text-primary d-flex align-items-center gap-1 fs-5 text-decoration-none">
         <i class="bi bi-gear-fill"></i>
@@ -520,6 +510,10 @@ document.querySelectorAll('.btn-nfcom-single').forEach(btn => {
 
     const tempForm = form.cloneNode(true);
     tempForm.action = this.dataset.action;
+    if (this.dataset.download === '1') {
+      const download = document.createElement('input'); download.type = 'hidden'; download.name = 'download'; download.value = '1'; tempForm.appendChild(download);
+    }
+    const all = tempForm.querySelector('[name="check2All"]'); if (all) all.remove();
     tempForm.target = "popup_nfcom";
 
     const w = 900;
@@ -540,6 +534,7 @@ document.querySelectorAll('.btn-nfcom-single').forEach(btn => {
 document.querySelectorAll('.btn-nfcom-action').forEach(btn => {
   btn.addEventListener('click', function() {
     const checkboxes = document.querySelectorAll('.boxnfe:checked');
+    if (checkboxes.length > 50) { alert("Selecione até 50 notas por lote."); return; }
     if (checkboxes.length === 0) {
       alert('Aviso!!!\n\nOps!!! Nenhuma nota selecionada....');
       return;
@@ -550,6 +545,10 @@ document.querySelectorAll('.btn-nfcom-action').forEach(btn => {
     const action = this.dataset.action;
 
     tempForm.action = action;
+    if (this.dataset.download === '1') {
+      const download = document.createElement('input'); download.type = 'hidden'; download.name = 'download'; download.value = '1'; tempForm.appendChild(download);
+    }
+    const all = tempForm.querySelector('[name="check2All"]'); if (all) all.remove();
     tempForm.target = "popup_nfcom";
 
     const w = 900;
@@ -708,3 +707,4 @@ document.getElementById('gerarPDF').addEventListener('click', function() {
 
     </body>
 </html>
+

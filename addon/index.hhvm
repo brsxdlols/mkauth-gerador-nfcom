@@ -83,7 +83,9 @@ $(document).ready(function() {
 
 
 <?php
-$busca      = $_GET['busca'] ?? '';
+require_once __DIR__ . '/nfcom_pagination.php';
+bf_nfcom_prepare_filters($link);
+$busca = mysqli_real_escape_string($link, $_GET['busca']);
 $mes_get    = $_GET['mes']  ?? date('m');
 $ano_get    = $_GET['ano']  ?? date('Y');
 $status_cap = $_GET['status'] ?? '%';
@@ -94,21 +96,6 @@ $data_inicial     = "$ano_get-$mes_get-01";
 $data_final       = date('Y-m-t', strtotime($data_inicial));
 $data_inicial_sql = $data_inicial;
 $data_final_sql   = $data_final;
-$servicos_avulsos = [];
-$q_mlanc = mysqli_query($link, "SELECT idlanc, tipo, SUM(valor) AS total_valor FROM sis_mlanc GROUP BY idlanc, tipo");
-if ($q_mlanc && mysqli_num_rows($q_mlanc) > 0) {
-    while ($m = mysqli_fetch_assoc($q_mlanc)) {
-        $idlanc = $m['idlanc'];
-        $valor  = (float)$m['total_valor'];
-        $tipo   = strtolower(trim($m['tipo']));
-        if (!isset($servicos_avulsos[$idlanc])) $servicos_avulsos[$idlanc] = 0;
-        if ($tipo === 'desconto') {
-            $servicos_avulsos[$idlanc] -= $valor;
-        } else {
-            $servicos_avulsos[$idlanc] += $valor;
-        }
-    }
-}
 
 $ano = $ano_get;
 $mes = $mes_get;
@@ -142,10 +129,10 @@ AND t.datavenc BETWEEN '$data_inicial_sql' AND '$data_final_sql'
 AND c.cli_ativado = 's'
 AND t.status LIKE '$status_cap'
 AND t.uuid_lanc NOT IN (SELECT titulo FROM sis_nfcom)  -- 🚫 ignora títulos já com NFCom
-ORDER BY c.nome ASC";
+ORDER BY c.nome ASC, t.id ASC";
 
 
-$result = mysqli_query($link, $query);
+list($result, $servicos_avulsos, $bfPage) = bf_nfcom_page_query($link, $query, 'id');
 $total_listados = mysqli_num_rows($result);
 
 if (!$result) {
@@ -154,7 +141,11 @@ if (!$result) {
 
 
 
-            $query_nfe_gerada = mysqli_query($link, "SELECT id_titulo FROM sis_nfe WHERE referencia = '$ref'");
+            $bfIds = array();
+            while ($bfRow = mysqli_fetch_assoc($result)) $bfIds[] = (int)$bfRow['id'];
+            if (mysqli_num_rows($result)) mysqli_data_seek($result, 0);
+            $bfIdsSql = $bfIds ? implode(',', $bfIds) : '0';
+            $query_nfe_gerada = mysqli_query($link, "SELECT id_titulo FROM sis_nfe WHERE referencia = '$ref' AND id_titulo IN ($bfIdsSql)");
             $nfe_gerada = [];
             while ($n = mysqli_fetch_array($query_nfe_gerada)) {
                 $nfe_gerada[$n['id_titulo']] = true;
@@ -168,6 +159,7 @@ if (!$result) {
 
 ?>
 
+<?php bf_nfcom_pagination($bfPage); ?>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -268,7 +260,7 @@ mysqli_data_seek($result, 0);
     <div class="d-flex align-items-center gap-2">
         <i class="bi bi-cash-stack text-primary fs-4"></i>
         <div>
-            <small class="text-muted d-block lh-1">Total Faturado</small>
+            <small class="text-muted d-block lh-1">Faturado nesta página</small>
             <strong class="text-primary fw-bold fs-5">
                 R$ <?php echo number_format($total_valor_faturado, 2, ',', '.'); ?>
             </strong>
@@ -278,7 +270,7 @@ mysqli_data_seek($result, 0);
     <div class="d-flex align-items-center gap-2">
         <i class="bi bi-check2-circle text-success fs-4"></i>
         <div>
-            <small class="text-muted d-block lh-1">Total Recebido</small>
+            <small class="text-muted d-block lh-1">Recebido nesta página</small>
             <strong class="text-success fw-bold fs-5">
                 R$ <?php echo number_format($total_valor_pago, 2, ',', '.'); ?>
             </strong>
@@ -550,3 +542,4 @@ mysqli_close($link);
 
     </body>
 </html>
+

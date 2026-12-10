@@ -19,15 +19,15 @@
             <div class="doc-type">
                 <div class="doc-type-title">DANFE-COM</div>
                 <div class="doc-type-subtitle">Documento Auxiliar da Nota Fiscal Fatura de Serviços de Comunicação Eletrônica</div>
-                <div class="doc-number">NFCom Nº {NFCOM_NUMERO} - Série {NFCOM_SERIE}</div>
+                <div class="doc-number">NFCom Nº {NUMERO} - Série {SERIE}</div>
                 <div style="font-size:8pt; margin-top:5px;">
-                    Data de Emissão: {NFCOM_EMISSAO} | Referência: {NFCOM_REF}
+                    Data de Emissão: {EMISSAO} | Referência: {REF}
                 </div>
             </div>
 
             <div class="access-key-header">
                 <div class="access-key-header-title">CHAVE DE ACESSO</div>
-                <div class="access-key-header-value" id="chave-formatada">{NFCOM_CHAVE}</div>
+                <div class="access-key-header-value" id="chave-formatada">{CHAVE}</div>
             </div>
         </div>
 
@@ -94,8 +94,8 @@
                     <tr>
                         <td class="text-center"></td>
                         <td>{ITEM_DESC}</td>
-                        <td class="text-center">1,000</td>
-                        <td class="text-right">R$ {ITEM_VALOR}</td>
+                        <td class="text-center">Consultar XML</td>
+                        <td class="text-right">Consultar XML</td>
                         <td class="text-right text-bold">R$ {ITEM_VALOR}</td>
                         <td class="text-right">{ITEM_PERC_ICMS}%</td>
                         <td class="text-right">R$ {ITEM_VALOR_ICMS}</td>
@@ -114,24 +114,24 @@
             <div class="totals-section" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));">
                 <div class="totals-box">
                     <table class="totals-table">
-                        <tr><td class="label-col">Base ICMS</td><td class="value-col">R$ {NFCOM_BASE_ICMS}</td></tr>
-                        <tr><td class="label-col">Valor ICMS</td><td class="value-col">R$ {NFCOM_VALOR_ICMS}</td></tr>
-                        <tr><td class="label-col">Valor PIS</td><td class="value-col">R$ {NFCOM_VALOR_PIS}</td></tr>
-                        <tr><td class="label-col">Valor COFINS</td><td class="value-col">R$ {NFCOM_VALOR_COFINS}</td></tr>
+                        <tr><td class="label-col">Base ICMS</td><td class="value-col">Consultar DANFE-COM XML</td></tr>
+                        <tr><td class="label-col">Valor ICMS</td><td class="value-col">R$ {VALOR_ICMS}</td></tr>
+                        <tr><td class="label-col">Valor PIS</td><td class="value-col">R$ {VALOR_PIS}</td></tr>
+                        <tr><td class="label-col">Valor COFINS</td><td class="value-col">R$ {VALOR_COFINS}</td></tr>
                     </table>
                 </div>
                 <div class="totals-box">
                     <table class="totals-table">
-                        <tr><td class="label-col">Valor FUST</td><td class="value-col">R$ {NFCOM_VALOR_FUST}</td></tr>
-                        <tr><td class="label-col">Valor FUNTTEL</td><td class="value-col">R$ {NFCOM_VALOR_FUNTTEL}</td></tr>
-                        <tr><td class="label-col">Valor IBPT (aprox.)</td><td class="value-col">R$ {NFCOM_VALOR_IBPT}</td></tr>
+                        <tr><td class="label-col">Valor FUST</td><td class="value-col">R$ {VALOR_FUST}</td></tr>
+                        <tr><td class="label-col">Valor FUNTTEL</td><td class="value-col">R$ {VALOR_FUNTTEL}</td></tr>
+                        <tr><td class="label-col">Valor IBPT (aprox.)</td><td class="value-col">R$ {VALOR_IBPT}</td></tr>
                     </table>
                 </div>
                 <div class="totals-box">
                     <table class="totals-table">
                         <tr class="total-final">
                             <td>VALOR TOTAL DA NFCom</td>
-                            <td class="text-right">R$ {NFCOM_VTOTAL}</td>
+                            <td class="text-right">R$ {VTOTAL}</td>
                         </tr>
                     </table>
                 </div>
@@ -144,7 +144,7 @@
     <div class="authorization-section concluida">
         <div class="auth-check concluida">X</div>
         <div class="auth-title">NOTA FISCAL ELETRÔNICA AUTORIZADA</div>
-        <div class="auth-protocol">Protocolo de Autorização: {NFCOM_PROTOCOLO}</div>
+        <div class="auth-protocol">Protocolo de Autorização: {PROTOCOLO}</div>
     </div>
     <!-- END BLOCK_CONCLUIDA -->
 

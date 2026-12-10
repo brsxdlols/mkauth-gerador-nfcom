@@ -84,7 +84,9 @@ $(document).ready(function() {
 
 <?php
 
-$busca        = $_GET['busca'] ?? '';
+require_once __DIR__ . '/nfcom_pagination.php';
+bf_nfcom_prepare_filters($link);
+$busca = mysqli_real_escape_string($link, $_GET['busca']);
 $mes_get      = $_GET['mes'] ?? date('m');
 $ano_get      = $_GET['ano'] ?? date('Y');
 $status_cap   = $_GET['status'] ?? '%';
@@ -95,21 +97,6 @@ $mes_get = str_pad($mes_get, 2, '0', STR_PAD_LEFT);
 $data_inicial_sql = "$ano_get-$mes_get-01";
 $data_final_sql   = date('Y-m-t', strtotime($data_inicial_sql));
 
-$servicos_avulsos = [];
-$q_mlanc = mysqli_query($link, "SELECT idlanc, tipo, SUM(valor) AS total_valor FROM sis_mlanc GROUP BY idlanc, tipo");
-if ($q_mlanc && mysqli_num_rows($q_mlanc) > 0) {
-    while ($m = mysqli_fetch_assoc($q_mlanc)) {
-        $idlanc = $m['idlanc'];
-        $valor  = (float)$m['total_valor'];
-        $tipo   = strtolower(trim($m['tipo']));
-        if (!isset($servicos_avulsos[$idlanc])) $servicos_avulsos[$idlanc] = 0;
-        if ($tipo === 'desconto') {
-            $servicos_avulsos[$idlanc] -= $valor;
-        } else {
-            $servicos_avulsos[$idlanc] += $valor;
-        }
-    }
-}
 
 $ano  = $ano_get;
 $ano2 = substr($ano, 2, 2);
@@ -170,55 +157,27 @@ WHERE
     AND n.emissao BETWEEN '$data_inicial_sql' AND '$data_final_sql'
     AND l.status LIKE '$status_cap'
     $condicao_nfcom
-ORDER BY c.nome ASC
+ORDER BY c.nome ASC, n.uuid_nfcom ASC
 ";
 
 
 
-$result = mysqli_query($link, $query);
+list($result, $servicos_avulsos, $bfPage) = bf_nfcom_page_query($link, $query, 'tit_id');
 if (!$result) {
     echo mysqli_error($link);
 }
 
-$total_query = "
-SELECT 
-    COALESCE(SUM(l.valor), 0) AS total_valor,
-    COALESCE(SUM(l.valorpag), 0) AS total_valor_pago,
-    COUNT(*) AS total_nfcom,
-    SUM(CASE WHEN n.status = 'CANCELADO' THEN 1 ELSE 0 END) AS qtd_canceladas,
-    SUM(CASE WHEN n.status = 'REJEITADO' THEN 1 ELSE 0 END) AS qtd_rejeitadas
-FROM sis_nfcom n
-INNER JOIN sis_lanc l ON n.titulo = l.uuid_lanc
-INNER JOIN sis_cliente c ON l.login = c.login
-WHERE 
-    (c.nome LIKE '%$busca%' OR c.login LIKE '%$busca%' OR c.nome_res LIKE '%$busca%')
-    AND l.deltitulo = 0
-    AND n.emissao BETWEEN '$data_inicial_sql' AND '$data_final_sql'
-    AND l.status LIKE '$status_cap'
-    $condicao_nfcom
-";
-
-$total_result = mysqli_query($link, $total_query);
-$totais = mysqli_fetch_assoc($total_result);
-
-$total_valor       = $totais['total_valor'];
-$total_valor_pago  = $totais['total_valor_pago'];
-$total_nfcom       = $totais['total_nfcom'];
-$qtd_canceladas    = $totais['qtd_canceladas'];
-$qtd_rejeitadas    = $totais['qtd_rejeitadas'];
-
-
-$total_valor = $totais['total_valor']; 
-
-mysqli_data_seek($result, 0);
-while ($r = mysqli_fetch_array($result)) {
-    $id_titulo   = $r['tit_id'];
-    $valor_extra = $servicos_avulsos[$id_titulo] ?? 0;
-    $total_valor += $valor_extra;
+$total_valor = $total_valor_pago = $total_nfcom = $qtd_canceladas = $qtd_rejeitadas = 0;
+while ($r = mysqli_fetch_assoc($result)) {
+    $total_valor += (float)$r['valor'] + ($servicos_avulsos[$r['tit_id']] ?? 0);
+    $total_valor_pago += (float)$r['valorpag']; $total_nfcom++;
+    if ($r['nfcom_status'] === 'CANCELADO') $qtd_canceladas++;
+    if ($r['nfcom_status'] === 'REJEITADO') $qtd_rejeitadas++;
 }
-mysqli_data_seek($result, 0);
+if (mysqli_num_rows($result)) mysqli_data_seek($result, 0);
 ?>
 
+<?php bf_nfcom_pagination($bfPage); ?>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -312,14 +271,14 @@ document.addEventListener("DOMContentLoaded", function() {
         <div class="d-flex flex-wrap justify-content-between align-items-center bg-white p-3 rounded shadow-sm text-center">
 
             <div class="px-3 my-2">
-                <small class="text-muted text-uppercase">Total Faturado</small>
+                <small class="text-muted text-uppercase">Faturado nesta página</small>
                 <div class="fs-5 fw-semibold text-danger">
                     R$ <?php echo number_format($total_valor, 2, ',', '.'); ?>
                 </div>
             </div>
 
             <div class="px-3 my-2">
-                <small class="text-muted text-uppercase">Total Recebido</small>
+                <small class="text-muted text-uppercase">Recebido nesta página</small>
                 <div class="fs-5 fw-semibold text-success">
                     R$ <?php echo number_format($total_valor_pago, 2, ',', '.'); ?>
                 </div>
@@ -557,3 +516,4 @@ document.getElementById('reprocessar_popup').addEventListener('click', function(
 
     </body>
 </html>
+

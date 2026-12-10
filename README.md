@@ -106,3 +106,8 @@ curl -fsSL https://raw.githubusercontent.com/brsxdlols/mkauth-gerador-nfcom/main
 ```
 
 Executa os dois instaladores oficiais, com backups próprios. Em caso de falha, interrompe e preserva os backups; não há rollback automático conjunto. Os três atalhos ficam em **Provedor**.
+
+## DANFE-COM XML — versão 1.3.0
+
+Impressão e download PDF no servidor a partir do XML autorizado, com dados históricos, paginação de até 50 registros e preservação dos patches emergenciais do modelo nativo. Consulte [validação, dependências e limites do envio por e-mail](docs/danfe-com-xml.md).
+

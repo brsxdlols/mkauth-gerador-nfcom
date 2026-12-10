@@ -9,3 +9,4 @@ done
 sh "$tmp/mkauth-gerador-nfcom.sh"
 sh "$tmp/mkauth-dici.sh"
 printf '%s\n' 'NFCOM, DICI e Relatorio de Trafego instalados. Atualize o painel com Ctrl+F5; atalhos em Provedor.'
+

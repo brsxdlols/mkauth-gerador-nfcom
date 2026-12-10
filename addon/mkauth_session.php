@@ -7,7 +7,7 @@ function mkauth_addon_is_authenticated()
 function mkauth_addon_bootstrap_session()
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    /* MK-Auth recente usa nomes dinâmicos: _admin-<hash>-MKA. */
+    /* MK-Auth recente usa nomes dinÃ¢micos: _admin-<hash>-MKA. */
     foreach ($_COOKIE as $cookieName => $sessionId) {
         if (!preg_match('/^_admin-[a-f0-9]{40}-MKA$/i', $cookieName)) continue;
         if (!is_string($sessionId) || !preg_match('/^[A-Za-z0-9,-]{16,128}$/D', $sessionId)) continue;
@@ -40,20 +40,21 @@ function mkauth_addon_require_login()
 }
 mkauth_addon_bootstrap_session();
 
-/* Carrega somente constantes/funções básicas, sem o bootstrap reservado do addon. */
+/* Carrega somente constantes/funÃ§Ãµes bÃ¡sicas, sem o bootstrap reservado do addon. */
 $mkauthConfigure = dirname(__DIR__, 3) . '/include/configure.php';
 if (is_readable($mkauthConfigure)) {
     include_once $mkauthConfigure;
 }
 
-/* Compatibilidade com instalações que não possuem configure.php. */
+/* Compatibilidade com instalaÃ§Ãµes que nÃ£o possuem configure.php. */
 if (!defined('ADMIN2URL')) {
     define('ADMIN2URL', '/admin/');
 }
 
 $manifestPath = __DIR__ . '/manifest.json';
-$Manifest = (object) array('name' => 'GERADOR DE NFcom + Dici', 'version' => '1.2.2');
+$Manifest = (object) array('name' => 'GERADOR DE NFcom + Dici', 'version' => '1.3.0');
 if (is_readable($manifestPath)) {
     $decoded = json_decode(file_get_contents($manifestPath));
     if (is_object($decoded)) $Manifest = $decoded;
 }
+

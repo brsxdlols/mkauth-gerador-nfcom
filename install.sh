@@ -13,13 +13,15 @@ END_MARKER="// END mkauth-gerador-nfcom (managed)"
 
 say() { printf '%s\n' "[mkauth-gerador-nfcom] $*"; }
 die() { say "ERRO: $*" >&2; exit 1; }
-need() { command -v "$1" >/dev/null 2>&1 || die "Comando obrigatório ausente: $1"; }
+need() { command -v "$1" >/dev/null 2>&1 || die "Comando obrigatÃ³rio ausente: $1"; }
 
 [ "$(id -u)" -eq 0 ] || die "Execute como root."
-[ -d "$MK_ROOT/admin/addons" ] || die "MK-Auth não encontrado em $MK_ROOT."
-[ -r "$MK_ROOT/include/conexao.php" ] || die "Conexão padrão do MK-Auth não encontrada."
+[ -d "$MK_ROOT/admin/addons" ] || die "MK-Auth nÃ£o encontrado em $MK_ROOT."
+[ -r "$MK_ROOT/include/conexao.php" ] || die "ConexÃ£o padrÃ£o do MK-Auth nÃ£o encontrada."
 need tar
 need php
+[ -r "$MK_ROOT/admin/sessao_admin.hhvm" ] || die "Controle administrativo nativo incompativel; revisao necessaria."
+php -r 'exit(class_exists("DOMDocument") ? 0 : 1);' || die "Extensao PHP DOM necessaria para o XML autorizado."
 
 download() {
     url="$1" dest="$2"
@@ -35,7 +37,7 @@ download() {
 restore_backup() {
     backup="$1"
     [ "$backup" = latest ] && backup="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
-    [ -n "$backup" ] && [ -d "$backup" ] || die "Backup não encontrado: $1"
+    [ -n "$backup" ] && [ -d "$backup" ] || die "Backup nÃ£o encontrado: $1"
     say "Restaurando $backup"
     [ -d "$backup/addon" ] && { rm -rf "$MK_ROOT/$ADDON_REL"; cp -a "$backup/addon" "$MK_ROOT/$ADDON_REL"; }
     [ -d "$backup/layout" ] && { rm -rf "$MK_ROOT/$LAYOUT_REL"; cp -a "$backup/layout" "$MK_ROOT/$LAYOUT_REL"; }
@@ -46,7 +48,7 @@ restore_backup() {
         rm -rf "$MK_ROOT/admin/addons/rel_trafego"
     fi
     [ -f "$backup/addon.js" ] && cp -a "$backup/addon.js" "$MK_ROOT/$MENU_REL"
-    say "Rollback concluído."
+    say "Rollback concluÃ­do."
     exit 0
 }
 
@@ -54,19 +56,19 @@ if [ "${1:-}" = "--rollback" ]; then
     restore_backup "${2:-latest}"
 fi
 
-timestamp="$(date +%Y%m%d-%H%M%S)"
+timestamp="$(date +%Y%m%d-%H%M%S)-$$"
 tmp="$(mktemp -d /tmp/mkauth-gerador-nfcom.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 archive="$tmp/source.tar.gz"
 url="https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
-say "Baixando a versão mais recente da branch $BRANCH..."
+say "Baixando a versÃ£o mais recente da branch $BRANCH..."
 download "$url" "$archive"
 tar -xzf "$archive" -C "$tmp"
 src="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'mkauth-gerador-nfcom-*' | head -n 1)"
 [ -d "$src/addon" ] && [ -d "$src/layout/modelo01" ] || die "Pacote incompleto."
 
 version="$(tr -d '\r\n' < "$src/VERSION")"
-say "Validando versão $version com PHP $(php -r 'echo PHP_VERSION;')..."
+say "Validando versÃ£o $version com PHP $(php -r 'echo PHP_VERSION;')..."
 find "$src/addon" -type f \( -name '*.php' -o -name '*.hhvm' \) -exec php -l {} \; >/dev/null
 [ -s "$src/layout/modelo01/nota.html" ] || die "layout/nota.html ausente."
 [ -s "$src/layout/modelo01/topo.html" ] || die "layout/topo.html ausente."
@@ -83,9 +85,22 @@ say "Backup criado em $backup"
 stage_addon="$tmp/addon.new"
 stage_layout="$tmp/layout.new"
 cp -a "$src/addon" "$stage_addon"
-cp -a "$src/layout/modelo01" "$stage_layout"
+# The XML renderer owns addon/print/. Preserve native layouts and emergency fixes byte for byte.
+[ -d "$MK_ROOT/$LAYOUT_REL" ] || die "Modelo nativo ausente; instalacao interrompida para revisao."
+cp -a "$MK_ROOT/$LAYOUT_REL" "$stage_layout"
+if [ -f "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" ]; then
+    cp -a "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" "$stage_addon/bf-nfcom-xml-fix.js"
+    say "Patch BF NFCOM XML FIX existente preservado no fluxo nativo. Novo fluxo XML independente."
+    printf '%s\n' 'BF-NFCOM-XML-FIX-preserved' > "$backup/emergency-patch-preserved"
+fi
+for required in print_xml.php nfcom_xml_render.php nfcom_pagination.php print/nota.html print/topo.html; do
+    [ -s "$stage_addon/$required" ] || die "Impressao XML incompleta: $required"
+done
+for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do
+    [ -x "$binary" ] || say "AVISO: $binary ausente; impressao/download XML informara indisponibilidade."
+done
 
-# addons.class.php é reservado e pode ser recriado pelo próprio MK-Auth.
+# addons.class.php Ã© reservado e pode ser recriado pelo prÃ³prio MK-Auth.
 rm -f "$stage_addon/addons.class.php"
 if [ -e "$MK_ROOT/include/addons.inc.hhvm" ]; then
     ln -s "$MK_ROOT/include/addons.inc.hhvm" "$stage_addon/addons.class.php"
@@ -94,9 +109,9 @@ elif [ -e "$MK_ROOT/$ADDON_REL/addons.class.php" ] || [ -L "$MK_ROOT/$ADDON_REL/
 fi
 find "$stage_addon" -type d -exec chmod 755 {} \;
 find "$stage_addon" -type f -exec chmod 644 {} \;
-find "$stage_layout" -type d -exec chmod 755 {} \;
-find "$stage_layout" -type f -exec chmod 644 {} \;
-chown -R root:root "$stage_addon" "$stage_layout"
+
+
+chown -R root:root "$stage_addon"
 
 rm -rf "$MK_ROOT/$ADDON_REL.new" "$MK_ROOT/$LAYOUT_REL.new"
 mkdir -p "$(dirname "$MK_ROOT/$ADDON_REL")" "$(dirname "$MK_ROOT/$LAYOUT_REL")"
@@ -139,10 +154,12 @@ chown root:root "$menu"
 
 find "$MK_ROOT/$ADDON_REL" -type f \( -name '*.php' -o -name '*.hhvm' \) -exec php -l {} \; >/dev/null
 count="$(grep -cF "$BEGIN_MARKER" "$menu")"
-[ "$count" -eq 1 ] || die "Registro de menu inválido; use --rollback $backup"
+[ "$count" -eq 1 ] || die "Registro de menu invÃ¡lido; use --rollback $backup"
 printf '%s\n' "$version" > "$MK_ROOT/$ADDON_REL/.installed-version"
 
-say "Instalação $version concluída."
+say "InstalaÃ§Ã£o $version concluÃ­da."
 say "Addon: $MK_ROOT/$ADDON_REL"
-say "Layout: $MK_ROOT/$LAYOUT_REL"
+say "Layout nativo preservado: $MK_ROOT/$LAYOUT_REL"
+say "DANFE-COM XML e PDF: $MK_ROOT/$ADDON_REL/print_xml.php"
 say "Backup/rollback: sh install.sh --rollback $backup"
+
