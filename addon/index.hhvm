@@ -159,6 +159,7 @@ if (!$result) {
 
 ?>
 
+<div class="container mb-2 text-end"><button type="button" class="btn btn-outline-primary btn-sm bf-nfcom-mail-config">Configurar envio de e-mail</button> <button type="button" class="btn btn-outline-secondary btn-sm bf-nfcom-mail-test">Testar e-mail</button></div>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -521,7 +522,7 @@ mysqli_close($link);
     
 
 </table>
-<?php bf_nfcom_pagination($bfPage); ?>
+<?php bf_nfcom_pagination($bfPage); require __DIR__ . '/nfcom_mail_ui.php'; ?>
 
 <?php  } // FIm permissao
 ?>

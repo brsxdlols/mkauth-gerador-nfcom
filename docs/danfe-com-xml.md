@@ -31,7 +31,7 @@ As quatro telas principais consultam no máximo 50 registros por página, com or
 - Testes sintéticos cobrem múltiplos serviços, valores unitários e totais distintos, precisão, tributos ausentes, independência entre notas, namespace inválido, chave divergente, autorização inválida e entidades XML externas.
 - Instalação repetida e rollback são testados em uma árvore isolada, incluindo preservação do patch emergencial e do modelo nativo.
 - O teste autenticado da interface e dos botões deve ser confirmado por operador do painel. Não se inventa uma sessão administrativa para testes.
-- O botão de envio legado aponta para `send_nfcom.hhvm`, ausente no servidor de validação auditada. Envio automático por e-mail **não está validado nem corrigido por esta versão**. O PDF baixado pode ser anexado no canal de envio utilizado pelo provedor; nenhum envio real foi realizado.
+- O botão de envio legado aponta para `send_nfcom.hhvm`, ausente no servidor de validação auditada. Essa era a limitação da versão 1.3.0. A partir da 1.4.0, o addon usa seu próprio modal e serviço de envio autenticado; veja [envio de NFCom](envio-nfcom.md). A rota nativa ausente não é recriada nem alterada.
 - Não há alegação de compatibilidade com todas as versões do MK-AUTH. Instalações com outro controle de sessão ou armazenamento XML precisam de inspeção antes de ampliar o suporte.
 
 ## Backup e rollback

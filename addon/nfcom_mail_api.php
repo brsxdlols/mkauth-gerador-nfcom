@@ -1,0 +1,74 @@
+<?php
+$admin=dirname(__DIR__,2);
+require_once dirname($admin) . '/include/configure.php';
+require_once dirname($admin) . '/include/conexao.php';
+require $admin . '/sessao_admin.hhvm';
+require_once __DIR__ . '/nfcom_mail_service.php';
+header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
+function bf_mail_reply($status,$data) { http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit; }
+try {
+    $operator=$_SESSION['MKA_Usuario'] ?? $_SESSION['MM_Usuario'] ?? '';
+    $perm=function($name) use($operator) { return $operator !== '' && is_callable(array('MKAC_PERMISSAO','FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU')) && MKAC_PERMISSAO::FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU($operator,$name); };
+    if (!$perm('perm_mensagem')) bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de mensagens.'));
+    if (!$LOADMYSQL->set_charset('utf8mb4')) throw new RuntimeException('Conexao de dados indisponivel.');
+    if (empty($_SESSION['bf_nfcom_mail_csrf'])) $_SESSION['bf_nfcom_mail_csrf']=bin2hex(random_bytes(32));
+    if ($_SERVER['REQUEST_METHOD']==='GET') {
+        $sender=bf_nfcom_mail_sender();$testId=bin2hex(random_bytes(24));
+        $tests=$_SESSION['bf_nfcom_mail_tests'] ?? array();
+        foreach($tests as $key=>$test)if($test['expires']<time())unset($tests[$key]);
+        while(count($tests)>=20)array_shift($tests);
+        $tests[$testId]=array('sender'=>$sender,'expires'=>time()+900);$_SESSION['bf_nfcom_mail_tests']=$tests;
+        bf_mail_reply(200,array('csrf'=>$_SESSION['bf_nfcom_mail_csrf'],'sender'=>$sender,'test_id'=>$testId,'logo_available'=>bf_nfcom_mail_logo()!==null,'template'=>bf_nfcom_mail_template(),'defaults'=>bf_nfcom_mail_defaults(),'can_configure'=>(bool)$perm('perm_config')));
+    }
+    if ($_SERVER['REQUEST_METHOD']!=='POST') bf_mail_reply(405,array('error'=>'Metodo nao permitido.'));
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0)>40000) bf_mail_reply(413,array('error'=>'Requisicao muito grande.'));
+    $raw=file_get_contents('php://input',false,null,0,40001);
+    if (strlen($raw)>40000) bf_mail_reply(413,array('error'=>'Requisicao muito grande.'));
+    $data=json_decode($raw,true);
+    if (!is_array($data) || !isset($data['csrf']) || !is_string($data['csrf']) || !hash_equals($_SESSION['bf_nfcom_mail_csrf'],$data['csrf'])) bf_mail_reply(403,array('error'=>'Sessao expirada. Reabra o envio.'));
+    $action=$data['action'] ?? '';
+    if ($action==='test_smtp') {
+        $id=$data['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/D',$id) || !isset($_SESSION['bf_nfcom_mail_tests'][$id]) || $_SESSION['bf_nfcom_mail_tests'][$id]['expires']<time()) throw new RuntimeException('Teste expirado. Reabra a configuracao.');
+        $sender=$_SESSION['bf_nfcom_mail_tests'][$id]['sender'];session_write_close();
+        if (isset($data['include_logo']) && !is_bool($data['include_logo'])) throw new RuntimeException('Opcao de logo invalida.');
+        $result=bf_nfcom_mail_send_test($data['recipient'] ?? '',$sender,$id,$operator,$data['include_logo'] ?? false);
+        bf_mail_reply($result['status']==='accepted_by_smtp'?200:502,array('result'=>$result));
+    }
+    if ($action==='save_template') {
+        if (!$perm('perm_config')) bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de configuracao.'));
+        $template=bf_nfcom_mail_save_template($data['template'] ?? null);
+        bf_mail_reply(200,array('template'=>$template,'message'=>'Modelo de envio salvo.'));
+    }
+    if ($action==='preview') {
+        $bundle=bf_nfcom_bundle($LOADMYSQL,$data['uuid'] ?? '');
+        $recipient=array_key_exists('recipient',$data) ? $data['recipient'] : trim($bundle['customer_email']);
+        // An invalid/missing cadastro address remains visible; nothing is sent until corrected.
+        if (!is_string($recipient)) throw new RuntimeException('Destinatario invalido.');
+        $valid=filter_var($recipient,FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n,;]/',$recipient);
+        $template=$data['template'] ?? bf_nfcom_mail_template();$format=$data['format'] ?? 'both';
+        $plan=bf_nfcom_mail_plan($bundle,$valid?$recipient:'preview@example.invalid',$format,$template);
+        $plan['recipient']=$recipient;$plan['sender']=bf_nfcom_mail_sender();
+        $id=null;
+        if ($valid) {
+            $plans=$_SESSION['bf_nfcom_mail_plans'] ?? array();
+            foreach ($plans as $key=>$saved) if (($saved['expires'] ?? 0)<time()) unset($plans[$key]);
+            while(count($plans)>=100) array_shift($plans);
+            $id=bin2hex(random_bytes(24));$plan['uuid']=$data['uuid'];$plan['expires']=time()+900;
+            $plans[$id]=$plan;$_SESSION['bf_nfcom_mail_plans']=$plans;
+        }
+        unset($plan['key'],$plan['uuid'],$plan['expires']);
+        bf_mail_reply(200,array('id'=>$id,'valid_recipient'=>(bool)$valid,'preview'=>$plan,'registered_email'=>$bundle['customer_email']));
+    }
+    if ($action==='send') {
+        $id=$data['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/D',$id) || !isset($_SESSION['bf_nfcom_mail_plans'][$id])) throw new RuntimeException('Previa de envio invalida. Abra o modal novamente.');
+        $plan=$_SESSION['bf_nfcom_mail_plans'][$id];
+        session_write_close();
+        $result=bf_nfcom_mail_deliver($LOADMYSQL,$plan,$id,$operator);
+        bf_mail_reply($result['status']==='accepted_by_smtp'?200:502,array('result'=>$result));
+    }
+    bf_mail_reply(400,array('error'=>'Acao invalida.'));
+} catch(Throwable $e) {
+    bf_mail_reply(422,array('error'=>$e->getMessage()));
+}

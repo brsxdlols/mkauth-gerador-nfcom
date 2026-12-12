@@ -1,0 +1,117 @@
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const modal = byId('bf-nfcom-mail-dialog'), config = byId('bf-nfcom-template-dialog');
+  if (!modal || !config) return;
+  let boot, entries = [], busy = false, revision = 0;
+  const status = (text, error = false) => { const el = byId('bf-mail-status'); el.textContent = text; el.className = error ? 'bf-mail-error' : ''; };
+  async function request(data) {
+    const response = await fetch('nfcom_mail_api.php', data ? { method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...data,csrf:boot.csrf}) } : {credentials:'same-origin',cache:'no-store'});
+    let value;
+    try { value = await response.json(); } catch { throw new Error('Sessão expirada ou resposta indisponível. Entre novamente no painel.'); }
+    if (!response.ok) { const e = new Error(value.error || value.result?.error || 'Não foi possível concluir.'); e.result = value.result; throw e; }
+    return value;
+  }
+  async function bootstrap() { boot = await request(); return boot; }
+  function currentTemplate() { return {subject:byId('bf-mail-subject-template').value,body:byId('bf-mail-body-template').value,include_logo:!!boot.template.include_logo}; }
+  function invalidate() { revision++; byId('bf-mail-submit').disabled=true; status('Mensagem alterada. Clique em Atualizar prévia antes de enviar.'); }
+  function showPreview(entry) {
+    byId('bf-mail-preview-subject').textContent=entry.preview.subject;
+    byId('bf-mail-preview-body').textContent=entry.preview.body;
+    byId('bf-mail-logo-info').textContent=entry.preview.include_logo?'A logo do provedor sera incluida na mensagem.':'Mensagem sem logo do provedor.';
+  }
+  function makeRecipient(entry,index) {
+    const box=document.createElement('div');box.className='bf-mail-recipient';
+    const title=document.createElement('strong');title.textContent='NFCom '+entry.preview.number+' · '+entry.preview.customer;
+    const label=document.createElement('label');label.textContent='Destinatário';label.htmlFor='bf-mail-to-'+index;
+    const input=document.createElement('input');input.id=label.htmlFor;input.type='email';input.className='form-control';input.required=true;input.value=entry.preview.recipient;input.autocomplete='off';
+    const hint=document.createElement('small');hint.textContent=entry.registered_email ? 'E-mail no cadastro: '+entry.registered_email : 'Sem e-mail no cadastro. Informe o destinatário.';
+    const result=document.createElement('small');result.setAttribute('aria-live','polite');
+    entry.input=input;entry.result=result;
+    input.addEventListener('input',invalidate);input.addEventListener('focus',()=>showPreview(entry));
+    box.append(title,label,input,hint,result);return box;
+  }
+  async function refresh() {
+    if (busy) return;
+    const current=++revision;byId('bf-mail-submit').disabled=true;status('Preparando prévia dos documentos...');
+    try {
+      for (const entry of entries) {
+        const value=await request({action:'preview',uuid:entry.uuid,recipient:entry.input.value.trim(),format:byId('bf-mail-format').value,template:currentTemplate()});
+        if(current!==revision) return;
+        entry.id=value.id;entry.preview=value.preview;entry.valid=value.valid_recipient;
+        entry.result.textContent=entry.valid?'Pronto para enviar.':'Informe um e-mail válido.';entry.result.className=entry.valid?'':'bf-mail-error';
+      }
+      if(current!==revision) return;
+      showPreview(entries[0]);const valid=entries.every(x=>x.valid);
+      byId('bf-mail-submit').disabled=!valid;status(valid?'Confira remetente, destinatários, anexos e mensagem. O envio ocorrerá ao clicar em Enviar agora.':'Corrija os destinatários e atualize a prévia.',!valid);
+    } catch(e) { status(e.message,true); }
+  }
+  async function open(ids) {
+    if (modal.open || busy) return;
+    const generation=++revision;
+    ids=[...new Set(ids)];if(!ids.length || ids.length>50) { alert('Selecione entre 1 e 50 notas da página atual.'); return; }
+    entries=[];byId('bf-mail-recipients').replaceChildren();byId('bf-mail-submit').disabled=true;modal.showModal();status('Carregando configuração de envio...');
+    const loadingControls=['bf-mail-format','bf-mail-subject-template','bf-mail-body-template','bf-mail-refresh'];
+    loadingControls.forEach(id=>byId(id).disabled=true);
+    try {
+      await bootstrap();if(generation!==revision || !modal.open)return;byId('bf-mail-from').value=boot.sender.name+' <'+boot.sender.email+'>';
+      byId('bf-mail-subject-template').value=boot.template.subject;byId('bf-mail-body-template').value=boot.template.body;
+      for (const uuid of ids) {
+        const value=await request({action:'preview',uuid,format:byId('bf-mail-format').value,template:currentTemplate()});
+        if(generation!==revision || !modal.open)return;
+        const entry={...value,uuid,valid:value.valid_recipient};entries.push(entry);
+        byId('bf-mail-recipients').append(makeRecipient(entry,entries.length-1));
+      }
+      showPreview(entries[0]);const valid=entries.every(x=>x.valid);byId('bf-mail-submit').disabled=!valid;
+      status(valid?'Confira os dados. Nenhum documento foi enviado ainda.':'Há destinatários ausentes ou inválidos. Corrija e atualize a prévia.',!valid);
+    } catch(e) { status(e.message,true); }
+    finally { if(generation===revision && modal.open)loadingControls.forEach(id=>byId(id).disabled=false); }
+  }
+  async function send() {
+    if(busy || byId('bf-mail-submit').disabled) return;
+    busy=true;byId('bf-mail-submit').disabled=true;
+    const controls=modal.querySelectorAll('button,input,select,textarea');controls.forEach(el=>el.disabled=true);
+    try {
+      for(let i=0;i<entries.length;i++) {
+        const entry=entries[i];status('Enviando '+(i+1)+' de '+entries.length+'...');
+        const data=await request({action:'send',id:entry.id});
+        entry.result.textContent='Aceito pelo servidor SMTP para '+data.result.recipient+'.';entry.result.className='bf-mail-success';entry.sent=true;
+      }
+      status('Envio concluído: '+entries.length+' mensagem(ns) aceita(s) pelo SMTP. A entrega final depende do servidor destinatário.');
+    } catch(e) { status(e.message+' O lote foi interrompido. Os envios anteriores não serão repetidos automaticamente.',true); }
+    finally { busy=false;controls.forEach(el=>el.disabled=false);byId('bf-mail-submit').disabled=true;byId('bf-mail-refresh').disabled=true; }
+  }
+  document.addEventListener('click',e=>{
+    const single=e.target.closest('.bf-nfcom-email');const batch=e.target.closest('.bf-nfcom-email-batch');const settings=e.target.closest('.bf-nfcom-mail-config');const test=e.target.closest('.bf-nfcom-mail-test');
+    if(single) { e.preventDefault();open([single.dataset.id]); }
+    if(batch) { e.preventDefault();open(Array.from(document.querySelectorAll('.boxnfe:checked')).map(x=>x.value)); }
+    if(settings) { e.preventDefault();openConfig(); }
+    if(test) { e.preventDefault();openConfig(); }
+  });
+  byId('bf-mail-close').addEventListener('click',()=>{if(!busy)modal.close();});modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  byId('bf-mail-refresh').addEventListener('click',refresh);byId('bf-mail-submit').addEventListener('click',send);
+  byId('bf-mail-format').addEventListener('change',()=>{invalidate();refresh();});
+  byId('bf-mail-subject-template').addEventListener('input',invalidate);byId('bf-mail-body-template').addEventListener('input',invalidate);
+  modal.addEventListener('close',()=>{revision++;byId('bf-mail-refresh').disabled=false;});
+  async function openConfig() {
+    config.showModal();byId('bf-template-status').textContent='Carregando...';
+    try { await bootstrap();byId('bf-template-subject').value=boot.template.subject;byId('bf-template-body').value=boot.template.body;byId('bf-template-logo').checked=!!boot.template.include_logo;byId('bf-template-logo-info').textContent=boot.logo_available?'Logo do MK-Auth disponivel para inclusao na mensagem.':'Logo nao localizada no MK-Auth. Cadastre a logo ou desative sua inclusao.';byId('bf-template-save').disabled=!boot.can_configure;byId('bf-template-status').textContent=boot.can_configure?'':'Seu usuário pode consultar, mas não alterar esta configuração.';byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'>';byId('bf-test-send').disabled=false;byId('bf-test-status').textContent=''; } catch(e) { byId('bf-template-status').textContent=e.message; }
+  }
+  byId('bf-template-close').addEventListener('click',()=>config.close());
+  byId('bf-template-defaults').addEventListener('click',()=>{if(boot){byId('bf-template-subject').value=boot.defaults.subject;byId('bf-template-body').value=boot.defaults.body;byId('bf-template-logo').checked=!!boot.defaults.include_logo;}});
+  byId('bf-template-save').addEventListener('click',async()=>{
+    const button=byId('bf-template-save');button.disabled=true;
+    try { const value=await request({action:'save_template',template:{subject:byId('bf-template-subject').value,body:byId('bf-template-body').value,include_logo:byId('bf-template-logo').checked}});boot.template=value.template;byId('bf-template-status').textContent='Modelo salvo. Será usado nos próximos envios.'; } catch(e) { byId('bf-template-status').textContent=e.message; } finally {button.disabled=!boot?.can_configure;}
+  });
+  let testing=false;
+  byId('bf-test-send').addEventListener('click',async()=>{
+    if(testing || !boot)return;
+    const input=byId('bf-test-recipient'),status=byId('bf-test-status'),button=byId('bf-test-send');
+    if(!input.value.trim() || !input.checkValidity()){status.textContent='Informe um e-mail de teste v\u00e1lido.';input.focus();return;}
+    testing=true;button.disabled=true;input.disabled=true;byId('bf-template-close').disabled=true;status.textContent='Enviando teste...';
+    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:byId('bf-template-logo').checked});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+'. Confira a caixa de entrada e o spam.';}
+    catch(e){status.textContent=e.message+' N\u00e3o houve reenvio autom\u00e1tico.';}
+    finally{testing=false;input.disabled=false;byId('bf-template-close').disabled=false;}
+  });
+  config.addEventListener('cancel',e=>{if(testing)e.preventDefault();});
+})();

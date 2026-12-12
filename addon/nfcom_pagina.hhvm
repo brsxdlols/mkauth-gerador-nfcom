@@ -177,6 +177,7 @@ while ($r = mysqli_fetch_assoc($result)) {
 if (mysqli_num_rows($result)) mysqli_data_seek($result, 0);
 ?>
 
+<div class="container mb-2 text-end"><button type="button" class="btn btn-outline-primary btn-sm bf-nfcom-mail-config">Configurar envio de e-mail</button> <button type="button" class="btn btn-outline-secondary btn-sm bf-nfcom-mail-test">Testar e-mail</button></div>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -487,7 +488,7 @@ document.getElementById('reprocessar_popup').addEventListener('click', function(
 
 </div>
 </form>
-<?php bf_nfcom_pagination($bfPage); mysqli_close($link); ?>
+<?php bf_nfcom_pagination($bfPage); require __DIR__ . '/nfcom_mail_ui.php'; mysqli_close($link); ?>
 
 
 

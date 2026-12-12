@@ -8,6 +8,7 @@ ADDON_REL="admin/addons/gerador_nf_dici"
 LAYOUT_REL="print_pdf/nfcom/modelo01"
 MENU_REL="admin/addons/addon.js"
 BACKUP_ROOT="$MK_ROOT/backups/gerador_nf_dici"
+MAIL_ROOT="/var/lib/mkauth-nfcom-mail"
 BEGIN_MARKER="// BEGIN mkauth-gerador-nfcom (managed)"
 END_MARKER="// END mkauth-gerador-nfcom (managed)"
 
@@ -48,6 +49,10 @@ restore_backup() {
         rm -rf "$MK_ROOT/admin/addons/rel_trafego"
     fi
     [ -f "$backup/addon.js" ] && cp -a "$backup/addon.js" "$MK_ROOT/$MENU_REL"
+    if [ -f "$backup/email-template.json" ]; then
+        mkdir -p "$MAIL_ROOT"
+        cp -a "$backup/email-template.json" "$MAIL_ROOT/template.json"
+    fi
     say "Rollback concluÃ­do."
     exit 0
 }
@@ -80,7 +85,21 @@ mkdir -p "$backup"
 [ ! -e "$MK_ROOT/$MENU_REL" ] || cp -a "$MK_ROOT/$MENU_REL" "$backup/addon.js"
 [ ! -e "$MK_ROOT/admin/addons/rel_trafego" ] || cp -a "$MK_ROOT/admin/addons/rel_trafego" "$backup/rel_trafego"
 [ -e "$MK_ROOT/admin/addons/rel_trafego" ] || : > "$backup/rel_trafego.absent"
+[ ! -f "$MAIL_ROOT/template.json" ] || cp -a "$MAIL_ROOT/template.json" "$backup/email-template.json"
 say "Backup criado em $backup"
+
+web_user=""
+for candidate in www-data apache; do
+    if id "$candidate" >/dev/null 2>&1; then web_user="$candidate"; break; fi
+done
+[ -n "$web_user" ] || die "Usuario do servidor web nao identificado."
+mkdir -p "$MAIL_ROOT/receipts"
+chmod 0700 "$MAIL_ROOT" "$MAIL_ROOT/receipts"
+chown "$web_user:$web_user" "$MAIL_ROOT" "$MAIL_ROOT/receipts"
+if [ -f "$MAIL_ROOT/template.json" ]; then
+    chmod 0600 "$MAIL_ROOT/template.json"
+    chown "$web_user:$web_user" "$MAIL_ROOT/template.json"
+fi
 
 stage_addon="$tmp/addon.new"
 stage_layout="$tmp/layout.new"
@@ -93,7 +112,7 @@ if [ -f "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" ]; then
     say "Patch BF NFCOM XML FIX existente preservado no fluxo nativo. Novo fluxo XML independente."
     printf '%s\n' 'BF-NFCOM-XML-FIX-preserved' > "$backup/emergency-patch-preserved"
 fi
-for required in print_xml.php nfcom_xml_render.php nfcom_pagination.php print/nota.html print/topo.html; do
+for required in print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css print/nota.html print/topo.html; do
     [ -s "$stage_addon/$required" ] || die "Impressao XML incompleta: $required"
 done
 for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do

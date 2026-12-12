@@ -1,0 +1,25 @@
+.bf-mail-dialog{width:min(820px,94vw);max-height:90vh;border:0;border-radius:12px;padding:0;box-shadow:0 18px 70px #0005;color:#19324b;background:white}
+.bf-mail-dialog::backdrop{background:#10243b99}
+.bf-mail-dialog{box-sizing:border-box;overflow:hidden}.bf-mail-dialog[open]{display:flex;flex-direction:column}
+.bf-mail-dialog .bf-mail-head,.bf-mail-dialog .bf-mail-actions{flex:0 0 auto}
+.bf-mail-dialog .bf-mail-content{flex:1 1 auto;min-height:0;max-height:none;box-sizing:border-box}
+.bf-mail-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #dce4ed}
+.bf-mail-head h2{font-size:20px;margin:0}.bf-mail-head button{border:0;background:transparent;font-size:28px;line-height:1;color:#506276}
+.bf-mail-content{padding:18px 20px;overflow:auto;max-height:calc(90vh - 145px)}
+.bf-mail-content label{display:block;font-weight:600;margin:12px 0 5px}.bf-mail-content input,.bf-mail-content textarea,.bf-mail-content select{width:100%}
+.bf-mail-hint{font-size:12px;color:#5d6e80;margin:6px 0 14px}.bf-mail-recipients{margin:15px 0}.bf-mail-recipient{padding:12px;border:1px solid #dbe4ee;border-radius:7px;margin-bottom:8px}
+.bf-mail-recipient small{display:block;margin-top:4px;color:#5d6e80}.bf-mail-recipient strong{display:block}.bf-mail-preview{margin-top:16px;padding:14px;border:1px solid #d9e3ef;border-radius:8px;background:#f6f9fd}
+.bf-mail-preview h3{font-size:16px;margin:0 0 10px}.bf-mail-preview pre{white-space:pre-wrap;word-wrap:break-word;font:inherit;margin:0}
+.bf-mail-actions{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1px solid #dce4ed}.bf-mail-error{color:#ad1d25}.bf-mail-success{color:#13723c}
+.bf-mail-content details{margin-top:12px}.bf-mail-content summary{cursor:pointer;font-weight:600}.bf-nfcom-email,.bf-nfcom-email-batch{white-space:nowrap}
+@media(max-width:600px){.bf-mail-dialog{width:96vw}.bf-mail-content,.bf-mail-head,.bf-mail-actions{padding:12px}.bf-mail-actions{flex-wrap:wrap}.bf-mail-actions button{flex:1}}
+
+/* Compact concluded-note rows; scoped to the addon table. */
+#lista.bf-nfcom-compact{table-layout:auto;width:100%}
+#lista.bf-nfcom-compact th,#lista.bf-nfcom-compact td{width:auto;vertical-align:top;padding:8px;font-size:13px}
+#lista.bf-nfcom-compact th:first-child,#lista.bf-nfcom-compact td:first-child{width:34px;min-width:34px;text-align:center}
+#lista.bf-nfcom-compact .bf-nfcom-customer{width:34%;min-width:300px}
+#lista.bf-nfcom-compact td:nth-child(n+3):nth-child(-n+7){white-space:nowrap}
+#lista.bf-nfcom-compact td:last-child{width:18%;min-width:180px}
+.bf-nfcom-row-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;line-height:1.4}
+.bf-nfcom-row-actions .btn,.bf-nfcom-row-actions a{display:inline-flex;align-items:center;gap:3px;padding:0!important;margin:0!important;font-size:12px!important;line-height:1.4;white-space:nowrap;text-decoration:none}

@@ -111,3 +111,7 @@ Executa os dois instaladores oficiais, com backups próprios. Em caso de falha, 
 
 Impressão e download PDF no servidor a partir do XML autorizado, com dados históricos, paginação de até 50 registros e preservação dos patches emergenciais do modelo nativo. Consulte [validação, dependências e limites do envio por e-mail](docs/danfe-com-xml.md).
 
+
+## Envio de NFCom — 1.4.0
+
+Botao **Enviar** com modal, remetente do sistema, destinatario editavel, escolha PDF/XML, previa e modelo com variaveis. Configuracao preservada fora do addon, credenciais oficiais e protecao contra duplicidade. Veja [configuracao e permissoes](docs/envio-nfcom.md).

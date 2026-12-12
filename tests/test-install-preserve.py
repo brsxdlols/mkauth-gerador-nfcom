@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='nfcom-install-fixture-') as temp:
     archive = root/'source.tar.gz'
     with tarfile.open(archive, 'w:gz') as tar: tar.add(package, arcname=package.name)
     installer = root/'install.sh'
-    installer.write_text((source/'install.sh').read_text().replace('MK_ROOT="/opt/mk-auth"', 'MK_ROOT="' + str(mk) + '"'))
+    installer.write_text((source/'install.sh').read_text().replace('MK_ROOT="/opt/mk-auth"', 'MK_ROOT="' + str(mk) + '"').replace('MAIL_ROOT="/var/lib/mkauth-nfcom-mail"', 'MAIL_ROOT="' + str(root/'mail') + '"'))
     tools = root/'bin'; tools.mkdir()
     curl = tools/'curl'
     curl.write_text('#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\nshift\ncp "$FIXTURE_ARCHIVE" "$1"\n')
