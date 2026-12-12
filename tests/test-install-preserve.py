@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix='nfcom-install-fixture-') as temp:
         subprocess.run(['sh', str(installer)], env=env, check=True, stdout=subprocess.DEVNULL)
         assert {p.name:p.read_bytes() for p in native.iterdir()} == before
         assert (addon/'bf-nfcom-xml-fix.js').read_text() == 'emergency patch preserved'
-        assert (addon/'.installed-version').read_text().strip() == '1.3.0'
+        assert (addon/'.installed-version').read_text().strip() == (source/'VERSION').read_text().strip()
         menu = (mk/'admin/addons/addon.js').read_text()
         assert menu.count('addons/gerador_nf_dici/index.hhvm') == 1
         assert menu.count('addons/rel_trafego/') == 1

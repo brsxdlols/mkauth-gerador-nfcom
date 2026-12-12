@@ -162,7 +162,6 @@ while ($r = mysqli_fetch_array($result)) {
 mysqli_data_seek($result, 0);
 ?>
 
-<?php bf_nfcom_pagination($bfPage); ?>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -561,7 +560,7 @@ document.querySelectorAll('.btn-nfcom-action').forEach(btn => {
 
 </div>
 </form>
-<?php mysqli_close($link); ?>
+<?php bf_nfcom_pagination($bfPage); mysqli_close($link); ?>
 
 
 

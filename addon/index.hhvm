@@ -159,7 +159,6 @@ if (!$result) {
 
 ?>
 
-<?php bf_nfcom_pagination($bfPage); ?>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
         <div class="row g-3 align-items-end">
@@ -522,6 +521,7 @@ mysqli_close($link);
     
 
 </table>
+<?php bf_nfcom_pagination($bfPage); ?>
 
 <?php  } // FIm permissao
 ?>

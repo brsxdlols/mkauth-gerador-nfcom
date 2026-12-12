@@ -39,3 +39,7 @@ As quatro telas principais consultam no máximo 50 registros por página, com or
 O instalador salva addon, menu e modelo nativo antes de substituir o código. O rollback oficial restaura esses arquivos. Na aplicação assistida do servidor de validação, também foram guardados hashes dos arquivos nativos e do modelo para confirmar que permaneceram inalterados.
 
 Referência de leiaute dos itens: [MOC Online NFCom — DANFE-COM](https://moc.sped.fazenda.pr.gov.br/NFCom/DANFECOM.html).
+
+## 1.3.1 — navegacao das listagens
+
+Corrige a codificacao duplicada dos textos da paginacao. Os controles ficam depois da tabela e do formulario de selecao: primeira, anterior, numeros, proxima, ultima e salto direto de pagina. Filtros sao preservados e os botoes de limite ficam inativos. O limite no banco permanece em 50 registros.
