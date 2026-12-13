@@ -25,3 +25,5 @@
 .bf-nfcom-row-actions .btn,.bf-nfcom-row-actions a{display:inline-flex;align-items:center;gap:3px;padding:0!important;margin:0!important;font-size:12px!important;line-height:1.4;white-space:nowrap;text-decoration:none}
 
 .bf-mail-extra-row{display:flex;gap:8px;align-items:center;margin:6px 0}.bf-mail-extra-list{width:100%}
+
+.bf-test-dialog{width:min(520px,94vw)}.bf-test-dialog input{min-height:44px;font-size:16px}.bf-test-dialog [role=status]{overflow-wrap:anywhere}

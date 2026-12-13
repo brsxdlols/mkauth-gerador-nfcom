@@ -37,7 +37,7 @@ Os testes cobrem configuração com backup, variáveis, nome cadastral, formatos
 
 ## Testar e-mail
 
-O botao **Testar e-mail** abre a configuracao com remetente visivel e campo para o destinatario de teste. Envia uma mensagem simples, sem PDF, XML ou dados de clientes, usando o SMTP configurado. O aceite e mostrado no modal, com protecao contra duplo clique e reenvio automatico. A confirmacao de chegada depende da caixa do destinatario.
+O botao **Testar e-mail** abre um modal exclusivo de teste com remetente visivel e campo para o destinatario de teste. Envia uma mensagem simples, sem PDF, XML ou dados de clientes, usando o SMTP configurado. O aceite e mostrado no modal, com protecao contra duplo clique e reenvio automatico. A confirmacao de chegada depende da caixa do destinatario.
 
 
 O modal permite adicionar ate 10 destinatarios opcionais por nota, em copia oculta, com validacao e deduplicacao. Esses enderecos valem somente para o envio. O link de alteracao abre o cadastro nativo em outra aba; Recarregar e-mail do cadastro atualiza o destinatario principal antes de uma nova previa.

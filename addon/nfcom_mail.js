@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
-  const modal = byId('bf-nfcom-mail-dialog'), config = byId('bf-nfcom-template-dialog');
+  const modal = byId('bf-nfcom-mail-dialog'), config = byId('bf-nfcom-template-dialog'), testModal=byId('bf-nfcom-test-dialog');
   if (!modal || !config) return;
   let boot, entries = [], busy = false, revision = 0;
   const status = (text, error = false) => { const el = byId('bf-mail-status'); el.textContent = text; el.className = error ? 'bf-mail-error' : ''; };
@@ -101,7 +101,7 @@
     if(single) { e.preventDefault();open([single.dataset.id]); }
     if(batch) { e.preventDefault();open(Array.from(document.querySelectorAll('.boxnfe:checked')).map(x=>x.value)); }
     if(settings) { e.preventDefault();openConfig(); }
-    if(test) { e.preventDefault();openConfig(); }
+    if(test) { e.preventDefault();openTest(); }
   });
   byId('bf-mail-close').addEventListener('click',()=>{if(!busy)modal.close();});modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
   byId('bf-mail-refresh').addEventListener('click',refresh);byId('bf-mail-submit').addEventListener('click',send);
@@ -110,7 +110,7 @@
   modal.addEventListener('close',()=>{revision++;byId('bf-mail-refresh').disabled=false;});
   async function openConfig() {
     config.showModal();byId('bf-template-status').textContent='Carregando...';
-    try { await bootstrap();byId('bf-template-subject').value=boot.template.subject;byId('bf-template-body').value=boot.template.body;byId('bf-template-logo').checked=!!boot.template.include_logo;byId('bf-template-logo-info').textContent=boot.logo_available?'Logo do MK-Auth disponivel para inclusao na mensagem.':'Logo nao localizada no MK-Auth. Cadastre a logo ou desative sua inclusao.';byId('bf-template-save').disabled=!boot.can_configure;byId('bf-template-status').textContent=boot.can_configure?'':'Seu usuário pode consultar, mas não alterar esta configuração.';byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'>';byId('bf-test-send').disabled=false;byId('bf-test-status').textContent=''; } catch(e) { byId('bf-template-status').textContent=e.message; }
+    try { await bootstrap();byId('bf-template-subject').value=boot.template.subject;byId('bf-template-body').value=boot.template.body;byId('bf-template-logo').checked=!!boot.template.include_logo;byId('bf-template-logo-info').textContent=boot.logo_available?'Logo do MK-Auth disponivel para inclusao na mensagem.':'Logo nao localizada no MK-Auth. Cadastre a logo ou desative sua inclusao.';byId('bf-template-save').disabled=!boot.can_configure;byId('bf-template-status').textContent=boot.can_configure?'':'Seu usuário pode consultar, mas não alterar esta configuração.'; } catch(e) { byId('bf-template-status').textContent=e.message; }
   }
   byId('bf-template-close').addEventListener('click',()=>config.close());
   byId('bf-template-defaults').addEventListener('click',()=>{if(boot){byId('bf-template-subject').value=boot.defaults.subject;byId('bf-template-body').value=boot.defaults.body;byId('bf-template-logo').checked=!!boot.defaults.include_logo;}});
@@ -118,15 +118,22 @@
     const button=byId('bf-template-save');button.disabled=true;
     try { const value=await request({action:'save_template',template:{subject:byId('bf-template-subject').value,body:byId('bf-template-body').value,include_logo:byId('bf-template-logo').checked}});boot.template=value.template;byId('bf-template-status').textContent='Modelo salvo. Será usado nos próximos envios.'; } catch(e) { byId('bf-template-status').textContent=e.message; } finally {button.disabled=!boot?.can_configure;}
   });
+  async function openTest() {
+    if(testModal.open || testing)return;
+    testModal.showModal();byId('bf-test-send').disabled=true;byId('bf-test-from').value='';byId('bf-test-status').textContent='Carregando remetente...';
+    try{await bootstrap();if(!testModal.open)return;byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'>';byId('bf-test-status').textContent='';byId('bf-test-send').disabled=false;byId('bf-test-recipient').focus();}
+    catch(e){byId('bf-test-status').textContent=e.message;}
+  }
+  byId('bf-test-close').addEventListener('click',()=>{if(!testing)testModal.close();});
   let testing=false;
   byId('bf-test-send').addEventListener('click',async()=>{
     if(testing || !boot)return;
     const input=byId('bf-test-recipient'),status=byId('bf-test-status'),button=byId('bf-test-send');
     if(!input.value.trim() || !input.checkValidity()){status.textContent='Informe um e-mail de teste v\u00e1lido.';input.focus();return;}
-    testing=true;button.disabled=true;input.disabled=true;byId('bf-template-close').disabled=true;status.textContent='Enviando teste...';
-    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:byId('bf-template-logo').checked});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+'. Confira a caixa de entrada e o spam.';}
+    testing=true;button.disabled=true;input.disabled=true;byId('bf-test-close').disabled=true;status.textContent='Enviando teste...';
+    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:false});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+'. Confira a caixa de entrada e o spam.';}
     catch(e){status.textContent=e.message+' N\u00e3o houve reenvio autom\u00e1tico.';}
-    finally{testing=false;input.disabled=false;byId('bf-template-close').disabled=false;}
+    finally{testing=false;input.disabled=false;byId('bf-test-close').disabled=false;}
   });
-  config.addEventListener('cancel',e=>{if(testing)e.preventDefault();});
+  testModal.addEventListener('cancel',e=>{if(testing)e.preventDefault();});
 })();

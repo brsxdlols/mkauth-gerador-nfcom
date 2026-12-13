@@ -22,12 +22,7 @@
   <div class="bf-mail-content">
     <p>Este modelo ser&#225; usado nos pr&#243;ximos envios. O nome do cliente vem do cadastro; os dados fiscais e os documentos v&#234;m do XML autorizado.</p>
     <label style="display:flex;align-items:center;gap:8px"><input id="bf-template-logo" type="checkbox" style="width:auto"> Incluir logo do provedor no e-mail</label><p id="bf-template-logo-info" class="bf-mail-hint">Usa a logo cadastrada no MK-Auth, incorporada &#224; mensagem.</p>
-    <section class="bf-mail-preview" aria-labelledby="bf-test-title"><h3 id="bf-test-title">Testar servidor de e-mail</h3>
-      <label for="bf-test-from">Remetente do sistema</label><input id="bf-test-from" class="form-control" readonly>
-      <label for="bf-test-recipient">Destinat&#225;rio do teste</label><input id="bf-test-recipient" class="form-control" type="email" placeholder="Seu e-mail para receber o teste" autocomplete="off">
-      <p class="bf-mail-hint">Envia apenas uma mensagem de teste, sem PDF, XML ou dados de clientes.</p>
-      <button type="button" id="bf-test-send" class="btn btn-outline-primary">Enviar teste de e-mail</button><p id="bf-test-status" role="status" aria-live="polite"></p>
-    </section>
+
     <label for="bf-template-subject">Assunto padr&#227;o</label><input id="bf-template-subject" class="form-control" maxlength="240">
     <label for="bf-template-body">Texto padr&#227;o</label><textarea id="bf-template-body" class="form-control" rows="10" maxlength="8000"></textarea>
     <p class="bf-mail-hint">{nome_cliente}: nome no cadastro &bull; {numero} &bull; {serie} &bull; {competencia} &bull; {valor_total} &bull; {vencimento} &bull; {nome_provedor} &bull; {protocolo} &bull; {documentos}</p>
@@ -35,5 +30,16 @@
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-template-defaults" class="btn btn-outline-secondary">Usar texto padr&#227;o</button><button type="button" id="bf-template-save" class="btn btn-primary">Salvar modelo</button></div>
 </dialog>
-<link rel="stylesheet" href="nfcom_mail.css?v=1.4.2">
-<script src="nfcom_mail.js?v=1.4.2" defer></script>
+<dialog id="bf-nfcom-test-dialog" class="bf-mail-dialog bf-test-dialog" aria-labelledby="bf-test-title">
+  <div class="bf-mail-head"><h2 id="bf-test-title">Testar envio de e-mail</h2><button type="button" id="bf-test-close" aria-label="Fechar">&times;</button></div>
+  <div class="bf-mail-content">
+    <p>Envie uma mensagem para verificar o funcionamento do servi&#231;o de e-mail.</p>
+    <label for="bf-test-from">Remetente do sistema</label><input id="bf-test-from" class="form-control" readonly>
+    <label for="bf-test-recipient">Destinat&#225;rio do teste</label><input id="bf-test-recipient" class="form-control" type="email" placeholder="Seu e-mail para receber o teste" autocomplete="off">
+    <p class="bf-mail-hint">Usa a configura&#231;&#227;o salva do servidor de e-mail.</p>
+    <p id="bf-test-status" role="status" aria-live="polite"></p>
+  </div>
+  <div class="bf-mail-actions"><button type="button" id="bf-test-send" class="btn btn-primary" disabled>Enviar e-mail de teste</button></div>
+</dialog>
+<link rel="stylesheet" href="nfcom_mail.css?v=1.4.3">
+<script src="nfcom_mail.js?v=1.4.3" defer></script>
