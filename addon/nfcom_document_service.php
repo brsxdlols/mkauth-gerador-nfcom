@@ -2,7 +2,7 @@
 require_once __DIR__ . '/nfcom_xml_render.php';
 function bf_nfcom_bundle($link, $uuid) {
     if (!is_string($uuid) || !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/Di', $uuid)) throw new RuntimeException('Identificador de NFCom invalido.');
-    $q = $link->prepare('SELECT n.chave,n.status,c.nome,c.email FROM sis_nfcom n LEFT JOIN sis_lanc l ON l.uuid_lanc=n.titulo LEFT JOIN sis_cliente c ON c.login=l.login WHERE n.uuid_nfcom=? LIMIT 1');
+    $q = $link->prepare('SELECT n.chave,n.status,c.nome,c.email,c.uuid_cliente FROM sis_nfcom n LEFT JOIN sis_lanc l ON l.uuid_lanc=n.titulo LEFT JOIN sis_cliente c ON c.login=l.login WHERE n.uuid_nfcom=? LIMIT 1');
     $q->bind_param('s', $uuid); $q->execute(); $row = $q->get_result()->fetch_assoc();
     if (!$row || $row['status'] !== 'CONCLUIDO') throw new RuntimeException('NFCom nao concluida ou indisponivel.');
     $key = preg_replace('/\D/', '', $row['chave']);
@@ -10,7 +10,7 @@ function bf_nfcom_bundle($link, $uuid) {
     $path = rtrim(DIR2CACHE, '/') . '/nfcom/' . $key . '.xml';
     if (!is_readable($path) || filesize($path) > 5 * 1024 * 1024) throw new RuntimeException('XML autorizado indisponivel no cache nativo.');
     $xml = file_get_contents($path);
-    return array('record'=>bf_nfcom_parse($xml, $key), 'xml'=>$xml, 'customer_name'=>(string)($row['nome'] ?? ''), 'customer_email'=>(string)($row['email'] ?? ''));
+    return array('record'=>bf_nfcom_parse($xml, $key), 'xml'=>$xml, 'customer_name'=>(string)($row['nome'] ?? ''), 'customer_email'=>(string)($row['email'] ?? ''), 'customer_uuid'=>(string)($row['uuid_cliente'] ?? ''));
 }
 function bf_nfcom_workdir() {
     $path = sys_get_temp_dir() . '/bf-nfcom-' . bin2hex(random_bytes(12));

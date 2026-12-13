@@ -15,6 +15,8 @@ foreach(array('both','pdf','xml') as $format) {
 foreach(array("a@example.com\r\nBcc:outro@example.com",'a@example.com,b@example.com','sem-email') as $to) {
     $failed=false;try{bf_nfcom_mail_plan($bundle,$to,'pdf',$template);}catch(RuntimeException $e){$failed=true;}check($failed,'Destinatario invalido rejeitado');
 }
+check(bf_nfcom_mail_extra_recipients('a@example.com',array('b@example.com','B@example.com','a@example.com'))===array('b@example.com'),'Deduplicacao de destinatarios');
+foreach(array(array('sem-email'),array("a@example.com\r\nBcc:x@example.com"),array_fill(0,11,'b@example.com')) as $extra){$failed=false;try{bf_nfcom_mail_extra_recipients('a@example.com',$extra);}catch(RuntimeException $e){$failed=true;}check($failed,'Adicionais invalidos rejeitados');}
 $failed=false;try{bf_nfcom_mail_validate_template(array('subject'=>'NF {senha}','body'=>'mensagem'));}catch(RuntimeException $e){$failed=true;}check($failed,'Variavel desconhecida rejeitada');
 $failed=false;try{bf_nfcom_mail_validate_template(array('subject'=>"a\nb",'body'=>'mensagem'));}catch(RuntimeException $e){$failed=true;}check($failed,'Injecao de cabecalho rejeitada');
 bf_nfcom_mail_save_template($template);check(bf_nfcom_mail_template()===$template,'Modelo persistido');

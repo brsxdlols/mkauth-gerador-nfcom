@@ -47,7 +47,7 @@ try {
         if (!is_string($recipient)) throw new RuntimeException('Destinatario invalido.');
         $valid=filter_var($recipient,FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n,;]/',$recipient);
         $template=$data['template'] ?? bf_nfcom_mail_template();$format=$data['format'] ?? 'both';
-        $plan=bf_nfcom_mail_plan($bundle,$valid?$recipient:'preview@example.invalid',$format,$template);
+        $plan=bf_nfcom_mail_plan($bundle,$valid?$recipient:'preview@example.invalid',$format,$template,$data['additional_recipients'] ?? array());
         $plan['recipient']=$recipient;$plan['sender']=bf_nfcom_mail_sender();
         $id=null;
         if ($valid) {
@@ -58,7 +58,7 @@ try {
             $plans[$id]=$plan;$_SESSION['bf_nfcom_mail_plans']=$plans;
         }
         unset($plan['key'],$plan['uuid'],$plan['expires']);
-        bf_mail_reply(200,array('id'=>$id,'valid_recipient'=>(bool)$valid,'preview'=>$plan,'registered_email'=>$bundle['customer_email']));
+        bf_mail_reply(200,array('id'=>$id,'valid_recipient'=>(bool)$valid,'preview'=>$plan,'registered_email'=>$bundle['customer_email'],'customer_edit_url'=>!empty($bundle['customer_uuid'])?'/admin/cliente_alt.hhvm?uuid='.rawurlencode($bundle['customer_uuid']):null));
     }
     if ($action==='send') {
         $id=$data['id'] ?? '';

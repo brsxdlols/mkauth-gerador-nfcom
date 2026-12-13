@@ -27,16 +27,31 @@
     const input=document.createElement('input');input.id=label.htmlFor;input.type='email';input.className='form-control';input.required=true;input.value=entry.preview.recipient;input.autocomplete='off';
     const hint=document.createElement('small');hint.textContent=entry.registered_email ? 'E-mail no cadastro: '+entry.registered_email : 'Sem e-mail no cadastro. Informe o destinatário.';
     const result=document.createElement('small');result.setAttribute('aria-live','polite');
-    entry.input=input;entry.result=result;
+    entry.input=input;entry.result=result;entry.extraInputs=[];
+    const extraBox=document.createElement('div');extraBox.className='bf-mail-extra-list';
+    const add=document.createElement('button');add.type='button';add.className='btn btn-link';add.textContent='+ Adicionar outro destinatário';
+    const note=document.createElement('small');note.textContent='Opcionais: recebem a mesma nota em cópia oculta, somente neste envio (até 10).';
+    add.addEventListener('click',()=>{
+      if(entry.extraInputs.length>=10)return;
+      const row=document.createElement('div');row.className='bf-mail-extra-row';
+      const field=document.createElement('input');field.type='email';field.required=true;field.className='form-control';field.placeholder='Outro e-mail';field.setAttribute('aria-label','E-mail adicional');
+      const remove=document.createElement('button');remove.type='button';remove.className='btn btn-link';remove.textContent='Remover';
+      field.addEventListener('input',invalidate);remove.addEventListener('click',()=>{entry.extraInputs=entry.extraInputs.filter(x=>x!==field);row.remove();add.disabled=false;invalidate();});
+      entry.extraInputs.push(field);row.append(field,remove);extraBox.append(row);add.disabled=entry.extraInputs.length>=10;invalidate();field.focus();
+    });
+    const edit=document.createElement('a');edit.textContent='Alterar e-mail no cadastro';edit.target='_blank';edit.rel='noopener';
+    if(entry.customer_edit_url)edit.href=entry.customer_edit_url;else edit.hidden=true;
+    const reread=document.createElement('button');reread.type='button';reread.className='btn btn-link';reread.textContent='Recarregar e-mail do cadastro';
+    reread.addEventListener('click',async()=>{invalidate();try{const value=await request({action:'preview',uuid:entry.uuid,format:byId('bf-mail-format').value,template:currentTemplate()});input.value=value.registered_email;hint.textContent='E-mail no cadastro: '+value.registered_email;await refresh();}catch(e){status(e.message,true);}});
     input.addEventListener('input',invalidate);input.addEventListener('focus',()=>showPreview(entry));
-    box.append(title,label,input,hint,result);return box;
+    box.append(title,label,input,hint,edit,reread,extraBox,add,note,result);return box;
   }
   async function refresh() {
     if (busy) return;
     const current=++revision;byId('bf-mail-submit').disabled=true;status('Preparando prévia dos documentos...');
     try {
       for (const entry of entries) {
-        const value=await request({action:'preview',uuid:entry.uuid,recipient:entry.input.value.trim(),format:byId('bf-mail-format').value,template:currentTemplate()});
+        const value=await request({action:'preview',uuid:entry.uuid,recipient:entry.input.value.trim(),additional_recipients:entry.extraInputs.map(x=>x.value.trim()),format:byId('bf-mail-format').value,template:currentTemplate()});
         if(current!==revision) return;
         entry.id=value.id;entry.preview=value.preview;entry.valid=value.valid_recipient;
         entry.result.textContent=entry.valid?'Pronto para enviar.':'Informe um e-mail válido.';entry.result.className=entry.valid?'':'bf-mail-error';
