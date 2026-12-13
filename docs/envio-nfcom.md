@@ -50,18 +50,10 @@ O teste e as notas respeitam client_smtp: mutt usa o executavel e mutt.cfg nativ
 O Mutt instalado nao preserva imagens CID. Nesse transporte a logo segue como anexo e a previa informa a limitacao; o PHPMailer mantem a logo incorporada. PDF/XML sao preservados e destinatarios opcionais recebem copia oculta.
 
 
-## Validacao apos salvar (1.6.0)
+## Validacao ao gravar (1.7.1)
 
-Na tela nativa de servidor de e-mail, o addon preserva o endpoint original de salvamento e confere os dados persistidos antes da sondagem SMTP. O modal mostra conexao, TLS e autenticacao, sem enviar mensagem. A senha nao e registrada nem devolvida; a confirmacao usa hash em memoria. O Mutt consulta sua configuracao efetiva; PHPMailer usa as opcoes salvas. Sao exigidas a sessao administrativa, permissao de configuracao e CSRF. A entrega continua sendo validada pelo botao de teste de envio.
+Gravar salva pelo endpoint nativo e valida apenas servidor, porta, TLS, usuario e senha, sem destinatario e sem enviar mensagem. O modal exibe as etapas e o erro encontrado. A sondagem usa uma rotina SMTP comum com o perfil efetivo selecionado: configuracao nativa do Mutt ou opcoes do PHPMailer. Ela nao e um teste de envio pelo executavel Mutt.
 
-A observacao junto ao cliente recomenda PHPMailer para logo no corpo da mensagem. O quadro de teste usa a mesma estrutura de colunas do formulario.
+Enviar e-mail de teste e uma acao separada: exige destinatario e envia efetivamente pelo cliente selecionado, sem fallback automatico. A chegada deve ser confirmada na caixa do destinatario. O resultado de conexao fica no modal de gravar; o resultado de envio fica no quadro de teste.
 
-
-A sondagem ao gravar usa a biblioteca SMTP comum para conectar e autenticar com o perfil selecionado; ela nao executa um envio pelo Mutt. O teste completo pelo cliente selecionado acontece no botao Enviar e-mail de teste. A interface distingue perfil consultado de transporte de envio.
-
-
-## Teste do cliente ao gravar (1.7.0)
-
-O fluxo atual substitui a sondagem comum da versao 1.6 por envio real usando o cliente selecionado. O salvamento continua pelo endpoint nativo e os dados persistidos sao conferidos. Se houver destinatario de teste valido preenchido, o teste e executado apos gravar; se estiver vazio, o modal pede o endereco antes de enviar. O aceite SMTP e exibido com o transporte efetivo. Falhas nao provocam troca de cliente nem reenvio automatico. A chegada deve ser confirmada na caixa do destinatario.
-
-O endpoint de sondagem direta permanece apenas por compatibilidade com paginas antigas; o novo fluxo de gravar nao o utiliza.
+O formulario mantem autenticacao nativa, permissao de configuracao, CSRF e confirmacao dos valores persistidos. A senha nao e registrada ou retornada. A observacao junto ao seletor recomenda PHPMailer para logo no corpo; o campo e o botao de teste seguem as bordas dos campos nativos.
