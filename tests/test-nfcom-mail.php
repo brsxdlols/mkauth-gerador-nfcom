@@ -34,6 +34,15 @@ check(bf_nfcom_mail_deliver(null,array(),$id,'unit-fixture')===$receipt,'Envio i
 $testId=str_repeat('b',48);$testReceipt=array('status'=>'accepted_by_smtp','type'=>'smtp_test','recipient'=>'destino@example.com');
 file_put_contents(BF_NFCOM_MAIL_TEST_DIR.'/receipts/'.$testId.'.json',json_encode($testReceipt));
 check(bf_nfcom_mail_send_test('destino@example.com',array(),$testId,'unit-fixture')===$testReceipt,'Teste repetido nao envia novamente');
+define('DIR2MKFILES',BF_NFCOM_MAIL_TEST_DIR.'/logo-fixture');mkdir(DIR2MKFILES,0700);
+file_put_contents(DIR2MKFILES.'/logo.png',base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII='));
+class BFTestMuttBody {
+    public $bf_transport='Mutt';public $Body='';public $AltBody='';public $html=null;public $attachments=array();
+    public function isHTML($value){$this->html=$value;}
+    public function addAttachment($file,$name,$encoding,$mime){$this->attachments[]=$name;}
+}
+$mail=new BFTestMuttBody();$plain="Ola, cliente!\nMensagem com logo em anexo.";bf_nfcom_mail_body($mail,$plain,true);
+check($mail->html===false&&$mail->Body===$plain&&$mail->AltBody===''&&count($mail->attachments)===1,'Mutt com logo mantem texto simples, sem HTML literal');
 $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BF_NFCOM_MAIL_TEST_DIR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
 foreach($iterator as $file){if($file->isDir())rmdir($file->getPathname());else unlink($file->getPathname());}rmdir(BF_NFCOM_MAIL_TEST_DIR);
 echo "OK: modalidades, nome cadastral, variaveis, validacao de destino, configuracao privada, backup e protecao contra duplicidade.\n";

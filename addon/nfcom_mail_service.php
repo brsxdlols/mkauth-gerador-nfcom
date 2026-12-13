@@ -86,12 +86,14 @@ function bf_nfcom_mail_body($mail,$body,$includeLogo) {
     $logo=bf_nfcom_mail_logo();
     if ($logo===null) throw new RuntimeException('Logo do provedor indisponivel. Cadastre a logo no MK-Auth ou desative sua inclusao no modelo.');
     $extension=array('image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif')[$logo['mime']];
-    if(($mail->bf_transport ?? '')==='Mutt')$mail->addAttachment($logo['file'],'logo-provedor.'.$extension,'base64',$logo['mime']);
-    else $mail->addEmbeddedImage($logo['file'],'bf-nfcom-provider-logo','logo-provedor.'.$extension,'base64',$logo['mime']);
+    if(($mail->bf_transport ?? '')==='Mutt'){
+        $mail->addAttachment($logo['file'],'logo-provedor.'.$extension,'base64',$logo['mime']);
+        $mail->isHTML(false);$mail->AltBody='';$mail->Body=$body;return;
+    }
+    $mail->addEmbeddedImage($logo['file'],'bf-nfcom-provider-logo','logo-provedor.'.$extension,'base64',$logo['mime']);
     $safe=nl2br(htmlspecialchars($body,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
     $mail->isHTML(true);$mail->AltBody=$body;
     $mail->Body='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body style="margin:0;padding:24px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#20334a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #dce4ee;border-radius:10px"><tr><td style="padding:24px 28px 18px;border-bottom:1px solid #e4eaf2"><img src="cid:bf-nfcom-provider-logo" width="'.$logo['width'].'" height="'.$logo['height'].'" alt="Logo do provedor" style="display:block;border:0"></td></tr><tr><td style="padding:24px 28px;font-size:15px;line-height:1.65">'.$safe.'</td></tr></table></td></tr></table></body></html>';
-    if(($mail->bf_transport ?? '')==='Mutt')$mail->Body=preg_replace('/<img[^>]*src="cid:bf-nfcom-provider-logo"[^>]*>/',htmlspecialchars($mail->FromName,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),$mail->Body);
 }
 function bf_nfcom_mail_failure($mail,$exception) {
     $smtp=$mail->getSMTPInstance();$detail=$smtp->getError();

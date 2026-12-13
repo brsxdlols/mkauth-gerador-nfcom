@@ -43,5 +43,5 @@
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-test-send" class="btn btn-primary" disabled>Enviar e-mail de teste</button></div>
 </dialog>
-<link rel="stylesheet" href="nfcom_mail.css?v=1.7.2">
-<script src="nfcom_mail.js?v=1.7.2" defer></script>
+<link rel="stylesheet" href="nfcom_mail.css?v=1.7.3">
+<script src="nfcom_mail.js?v=1.7.3" defer></script>

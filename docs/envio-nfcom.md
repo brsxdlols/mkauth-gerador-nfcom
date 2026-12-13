@@ -62,3 +62,6 @@ O formulario mantem autenticacao nativa, permissao de configuracao, CSRF e confi
 ## Identificacao e logo no teste (1.7.2)
 
 O email de teste identifica via Mutt ou via PHPMailer no assunto e no texto. Os testes na tela do servidor e no modal do addon oferecem Enviar com logo do provedor, desmarcado inicialmente. No PHPMailer a logo e incorporada; no caminho Mutt validado neste servidor ela segue como anexo. Isso e uma limitacao da integracao/versao observada, nao uma regra geral para todo Mutt. A opcao nao altera o modelo de envio das notas. Gravar continua validando somente conexao e autenticacao, sem enviar email.
+
+
+Na versao 1.7.3, o caminho Mutt com logo envia corpo em texto simples e a imagem em anexo, evitando HTML literal em leitores de email. O PHPMailer continua com HTML e imagem incorporada. A validacao inclui MIME recebido por SMTP isolado, anexos intactos e BCC.
