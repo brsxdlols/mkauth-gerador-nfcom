@@ -4,6 +4,16 @@
   const modal = byId('bf-nfcom-mail-dialog'), config = byId('bf-nfcom-template-dialog'), testModal=byId('bf-nfcom-test-dialog');
   if (!modal || !config) return;
   let boot, entries = [], busy = false, revision = 0;
+  const list=byId('lista');
+  if(list && list.tHead){
+    const headers=Array.from(list.tHead.rows[0].cells).map(cell=>cell.textContent.replace(/\s+/g,' ').trim());
+    Array.from(list.tBodies).forEach(body=>Array.from(body.rows).forEach(row=>{
+      if(row.cells.length!==headers.length)return;
+      Array.from(row.cells).forEach((cell,index)=>cell.dataset.label=headers[index]);
+    }));
+    list.classList.add('bf-mobile-records');
+  }
+
   const status = (text, error = false) => { const el = byId('bf-mail-status'); el.textContent = text; el.className = error ? 'bf-mail-error' : ''; };
   async function request(data) {
     const response = await fetch('nfcom_mail_api.php', data ? { method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...data,csrf:boot.csrf}) } : {credentials:'same-origin',cache:'no-store'});

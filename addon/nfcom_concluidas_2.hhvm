@@ -162,7 +162,7 @@ while ($r = mysqli_fetch_array($result)) {
 mysqli_data_seek($result, 0);
 ?>
 
-<div class="container mb-2 text-end"><a class="btn btn-outline-secondary" href="../../conf_nfcom.hhvm#bf-nfcom-print-settings">Modelo DANFE-COM</a>
+<div class="container mb-2 bf-nfcom-tools"><a class="btn btn-outline-secondary" href="../../conf_nfcom.hhvm#bf-nfcom-print-settings">Modelo DANFE-COM</a>
 <button type="button" class="btn btn-outline-primary btn-sm bf-nfcom-mail-config">Configurar envio de e-mail</button> <button type="button" class="btn btn-outline-secondary btn-sm bf-nfcom-mail-test">Testar e-mail</button></div>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-3">
