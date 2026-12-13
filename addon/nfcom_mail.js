@@ -18,7 +18,7 @@
   function showPreview(entry) {
     byId('bf-mail-preview-subject').textContent=entry.preview.subject;
     byId('bf-mail-preview-body').textContent=entry.preview.body;
-    byId('bf-mail-logo-info').textContent=entry.preview.include_logo?'A logo do provedor sera incluida na mensagem.':'Mensagem sem logo do provedor.';
+    byId('bf-mail-logo-info').textContent=entry.preview.include_logo?(entry.preview.sender.transport==='Mutt'?'Mutt: a logo sera enviada como anexo; este cliente nao preserva imagens incorporadas.':'A logo do provedor sera incluida na mensagem.'):'Mensagem sem logo do provedor.';
   }
   function makeRecipient(entry,index) {
     const box=document.createElement('div');box.className='bf-mail-recipient';
@@ -69,7 +69,7 @@
     const loadingControls=['bf-mail-format','bf-mail-subject-template','bf-mail-body-template','bf-mail-refresh'];
     loadingControls.forEach(id=>byId(id).disabled=true);
     try {
-      await bootstrap();if(generation!==revision || !modal.open)return;byId('bf-mail-from').value=boot.sender.name+' <'+boot.sender.email+'>';
+      await bootstrap();if(generation!==revision || !modal.open)return;byId('bf-mail-from').value=boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';
       byId('bf-mail-subject-template').value=boot.template.subject;byId('bf-mail-body-template').value=boot.template.body;
       for (const uuid of ids) {
         const value=await request({action:'preview',uuid,format:byId('bf-mail-format').value,template:currentTemplate()});
@@ -90,7 +90,7 @@
       for(let i=0;i<entries.length;i++) {
         const entry=entries[i];status('Enviando '+(i+1)+' de '+entries.length+'...');
         const data=await request({action:'send',id:entry.id});
-        entry.result.textContent='Aceito pelo servidor SMTP para '+data.result.recipient+'.';entry.result.className='bf-mail-success';entry.sent=true;
+        entry.result.textContent='Aceito pelo servidor SMTP para '+data.result.recipient+' via '+data.result.transport+'.';entry.result.className='bf-mail-success';entry.sent=true;
       }
       status('Envio concluído: '+entries.length+' mensagem(ns) aceita(s) pelo SMTP. A entrega final depende do servidor destinatário.');
     } catch(e) { status(e.message+' O lote foi interrompido. Os envios anteriores não serão repetidos automaticamente.',true); }
@@ -121,7 +121,7 @@
   async function openTest() {
     if(testModal.open || testing)return;
     testModal.showModal();byId('bf-test-send').disabled=true;byId('bf-test-from').value='';byId('bf-test-status').textContent='Carregando remetente...';
-    try{await bootstrap();if(!testModal.open)return;byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'>';byId('bf-test-status').textContent='';byId('bf-test-send').disabled=false;byId('bf-test-recipient').focus();}
+    try{await bootstrap();if(!testModal.open)return;byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';byId('bf-test-status').textContent='';byId('bf-test-send').disabled=false;byId('bf-test-recipient').focus();}
     catch(e){byId('bf-test-status').textContent=e.message;}
   }
   byId('bf-test-close').addEventListener('click',()=>{if(!testing)testModal.close();});
@@ -131,7 +131,7 @@
     const input=byId('bf-test-recipient'),status=byId('bf-test-status'),button=byId('bf-test-send');
     if(!input.value.trim() || !input.checkValidity()){status.textContent='Informe um e-mail de teste v\u00e1lido.';input.focus();return;}
     testing=true;button.disabled=true;input.disabled=true;byId('bf-test-close').disabled=true;status.textContent='Enviando teste...';
-    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:false});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+'. Confira a caixa de entrada e o spam.';}
+    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:false});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+' via '+value.result.transport+'. Confira a caixa de entrada e o spam.';}
     catch(e){status.textContent=e.message+' N\u00e3o houve reenvio autom\u00e1tico.';}
     finally{testing=false;input.disabled=false;byId('bf-test-close').disabled=false;}
   });

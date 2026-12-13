@@ -3,6 +3,8 @@ require __DIR__ . '/test-nfcom-xml.php';
 define('BF_NFCOM_MAIL_TEST_DIR',sys_get_temp_dir() . '/bf-nfcom-mail-unit-' . bin2hex(random_bytes(8)));
 mkdir(BF_NFCOM_MAIL_TEST_DIR,0700);mkdir(BF_NFCOM_MAIL_TEST_DIR . '/receipts',0700);
 require __DIR__ . '/../addon/nfcom_mail_service.php';
+check(bf_nfcom_mail_client_value('mutt')==='Mutt' && bf_nfcom_mail_client_value('php')==='PHPMailer','Cliente selecionado');
+foreach(array('desativado','sendemail','') as $value){$failed=false;try{bf_nfcom_mail_client_value($value);}catch(RuntimeException $e){$failed=true;}check($failed,'Sem fallback de transporte');}
 $bundle=array('record'=>$r,'xml'=>$xml,'customer_name'=>'NOME DO CADASTRO','customer_email'=>'cliente@example.com');
 $template=bf_nfcom_mail_defaults();
 foreach(array('both','pdf','xml') as $format) {

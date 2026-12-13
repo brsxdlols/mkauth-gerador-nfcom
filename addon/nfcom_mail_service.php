@@ -46,7 +46,7 @@ function bf_nfcom_mail_option($name) {
 function bf_nfcom_mail_sender() {
     $from = trim(bf_nfcom_mail_option('end_email'));
     if (!filter_var($from, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Remetente invalido. Configure o servidor de e-mail do MK-Auth.');
-    return array('email'=>$from, 'name'=>bf_nfcom_mail_option('realname'));
+    return array('email'=>$from, 'name'=>bf_nfcom_mail_option('realname'), 'transport'=>bf_nfcom_mail_client());
 }
 function bf_nfcom_mail_extra_recipients($primary,$extra) {
     if (!is_array($extra) || count($extra)>10) throw new RuntimeException('Adicione no maximo 10 e-mails opcionais por nota.');
@@ -86,17 +86,20 @@ function bf_nfcom_mail_body($mail,$body,$includeLogo) {
     $logo=bf_nfcom_mail_logo();
     if ($logo===null) throw new RuntimeException('Logo do provedor indisponivel. Cadastre a logo no MK-Auth ou desative sua inclusao no modelo.');
     $extension=array('image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif')[$logo['mime']];
-    $mail->addEmbeddedImage($logo['file'],'bf-nfcom-provider-logo','logo-provedor.'.$extension,'base64',$logo['mime']);
+    if(($mail->bf_transport ?? '')==='Mutt')$mail->addAttachment($logo['file'],'logo-provedor.'.$extension,'base64',$logo['mime']);
+    else $mail->addEmbeddedImage($logo['file'],'bf-nfcom-provider-logo','logo-provedor.'.$extension,'base64',$logo['mime']);
     $safe=nl2br(htmlspecialchars($body,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
     $mail->isHTML(true);$mail->AltBody=$body;
     $mail->Body='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body style="margin:0;padding:24px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#20334a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #dce4ee;border-radius:10px"><tr><td style="padding:24px 28px 18px;border-bottom:1px solid #e4eaf2"><img src="cid:bf-nfcom-provider-logo" width="'.$logo['width'].'" height="'.$logo['height'].'" alt="Logo do provedor" style="display:block;border:0"></td></tr><tr><td style="padding:24px 28px;font-size:15px;line-height:1.65">'.$safe.'</td></tr></table></td></tr></table></body></html>';
+    if(($mail->bf_transport ?? '')==='Mutt')$mail->Body=preg_replace('/<img[^>]*src="cid:bf-nfcom-provider-logo"[^>]*>/',htmlspecialchars($mail->FromName,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),$mail->Body);
 }
 function bf_nfcom_mail_failure($mail,$exception) {
     $smtp=$mail->getSMTPInstance();$detail=$smtp->getError();
     $code=(string)($detail['smtp_code'] ?? '');
     $text=strtolower($mail->ErrorInfo.' '.$exception->getMessage().' '.($detail['error'] ?? ''));
+    if(!preg_match('/^[245][0-9]{2}$/D',$code) && preg_match('/\b([45][0-9]{2})\b/',$text,$match))$code=$match[1];
     $type='smtp';$message='O SMTP nao confirmou o envio. Confira a configuracao antes de tentar novamente.';
-    if(in_array($code,array('530','534','535','538'),true) || strpos($text,'authenticate')!==false){$type='authentication';$message='Falha de autenticacao SMTP. Confira usuario, senha e permissoes da conta.';}
+    if(in_array($code,array('530','534','535','538'),true) || preg_match('/authenticate|authentication|sasl/',$text)){$type='authentication';$message='Falha de autenticacao SMTP. Confira usuario, senha e permissoes da conta.';}
     elseif(preg_match('/certificate|crypto|ssl|tls/',$text)){$type='tls';$message='Falha de TLS/certificado. Confira host, porta, TLS e cadeia de certificados.';}
     elseif(preg_match('/timed out|timeout/',$text)){$type='timeout';$message='Tempo de conexao esgotado. Confira rede, firewall e porta SMTP.';}
     elseif(preg_match('/getaddrinfo|name resolution|resolve/',$text)){$type='dns';$message='Nao foi possivel resolver o endereco do servidor SMTP.';}
@@ -104,18 +107,65 @@ function bf_nfcom_mail_failure($mail,$exception) {
     elseif(in_array($code,array('550','551','553'),true)){$type='recipient_rejected';$message='Endereco ou envio rejeitado pelo servidor SMTP. Confira destinatario, remetente e politica do provedor.';}
     return array('error_type'=>$type,'smtp_code'=>preg_match('/^[245][0-9]{2}$/D',$code)?$code:null,'error'=>$message.(preg_match('/^[245][0-9]{2}$/D',$code)?' Codigo SMTP: '.$code.'.':''));
 }
+function bf_nfcom_mail_client_value($value) {
+    if($value==='mutt')return 'Mutt';
+    if($value==='php')return 'PHPMailer';
+    if($value==='desativado')throw new RuntimeException('Envio de e-mail desativado no MK-Auth.');
+    throw new RuntimeException('Cliente de e-mail nativo nao suportado: selecione Mutt ou PHPMailer.');
+}
+function bf_nfcom_mail_client(){return bf_nfcom_mail_client_value(bf_nfcom_mail_option('client_smtp'));}
+function bf_nfcom_mail_mutt_draft($mail) {
+    $mime=$mail->getSentMIMEMessage();$head=explode("\r\n\r\n",$mime,2)[0];
+    $head=preg_replace('/(?:^|\r\n)Content-(?:Type|Transfer-Encoding):[^\r\n]*(?:\r\n[ \t][^\r\n]*)*/i','',$head);
+    $boundary='bfmutt_'.bin2hex(random_bytes(20));
+    $body='--'.$boundary."\r\nContent-Type: ".$mail->ContentType."; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($mail->Body));
+    foreach($mail->getAttachments() as $part){
+        $name=preg_replace('/[^A-Za-z0-9._-]/','_',$part[2]);$data=$part[5]?$part[0]:file_get_contents($part[0]);
+        $body.='--'.$boundary."\r\nContent-Type: ".$part[4].'; name="'.$name."\"\r\nContent-Disposition: ".$part[6].'; filename="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\n";
+        if($part[6]==='inline')$body.='Content-ID: <'.$part[7].">\r\n";
+        $body.="\r\n".chunk_split(base64_encode($data));
+    }
+    return $head."\r\nContent-Type: multipart/mixed; boundary=\"".$boundary."\"\r\n\r\n".$body.'--'.$boundary."--\r\n";
+}
+function bf_nfcom_mail_send_selected($mail) {
+    if($mail->bf_transport==='PHPMailer')return $mail->send();
+    if($mail->bf_transport!=='Mutt')throw new RuntimeException('Cliente de envio invalido.');
+    $binary=defined('KERNEL2LINUX') && in_array(KERNEL2LINUX,array('3.16','4.9'),true)?'/usr/bin/mutt':'/usr/bin/mutt2';
+    $config=defined('BF_NFCOM_MUTT_TEST_CONFIG') && PHP_SAPI==='cli'?BF_NFCOM_MUTT_TEST_CONFIG:'/opt/mk-auth/etc/mutt.cfg';
+    if(!is_executable($binary)||!is_readable($config)||!is_executable('/usr/bin/timeout'))throw new RuntimeException('Executavel ou configuracao nativa do Mutt indisponivel.');
+    $work=bf_nfcom_workdir();
+    try {
+        if(!$mail->preSend())throw new RuntimeException('Falha ao preparar a mensagem para o Mutt.');
+        $draft=$work.'/message.eml';file_put_contents($draft,bf_nfcom_mail_mutt_draft($mail));chmod($draft,0600);
+        $command='/usr/bin/timeout --signal=TERM 45s '.escapeshellarg($binary).' -F '.escapeshellarg($config).' -H '.escapeshellarg($draft);
+        foreach($mail->getBccAddresses() as $address)$command.=' -b '.escapeshellarg($address[0]);
+        $descriptors=array(0=>array('file','/dev/null','r'),1=>array('file',$work.'/stdout','w'),2=>array('file',$work.'/stderr','w'));
+        $process=proc_open($command,$descriptors,$pipes);
+        if(!is_resource($process))throw new RuntimeException('Nao foi possivel iniciar o Mutt.');
+        $code=proc_close($process);
+        if($code!==0){
+            $mail->ErrorInfo=$code===124?'Mutt timeout':substr((string)file_get_contents($work.'/stderr'),0,12000);
+            throw new RuntimeException('O Mutt nao confirmou o envio.');
+        }
+        return true;
+    }finally{bf_nfcom_clean_workdir($work);}
+}
 function bf_nfcom_mail_transport($sender) {
     $root = defined('DIR2LIBS') ? rtrim(DIR2LIBS,'/') : dirname(__DIR__,3) . '/libs';
     require_once $root . '/PHPMailer/class.phpmailer.php';
     require_once $root . '/PHPMailer/class.smtp.php';
-    if (bf_nfcom_mail_option('client_smtp') === 'desativado') throw new RuntimeException('Envio de e-mail desativado no MK-Auth.');
+    $client=bf_nfcom_mail_client();
+    if(isset($sender['transport']) && $sender['transport']!==$client)throw new RuntimeException('Cliente de e-mail alterado. Abra uma nova previa.');
+    if($client==='Mutt'){
+        $mail=new PHPMailer(true);$mail->isSMTP();$mail->bf_transport='Mutt';$mail->XMailer='MK-Auth addon / Mutt';$mail->CharSet='UTF-8';$mail->setFrom($sender['email'],$sender['name']);return $mail;
+    }
     $host = trim(bf_nfcom_mail_option('servidor_email')); $port = (int)bf_nfcom_mail_option('porta_email');
     if ($host === '' || preg_match('/[\r\n;]/', $host) || $port < 1 || $port > 65535) throw new RuntimeException('Servidor SMTP invalido.');
     if (bf_nfcom_mail_option('tls_email') !== 'yes') throw new RuntimeException('Ative TLS no servidor de e-mail do MK-Auth.');
     $ca = null;
     foreach (array(ini_get('openssl.cafile'),'/etc/ssl/certs/ca-certificates.crt',openssl_get_cert_locations()['default_cert_file']) as $path) if (is_string($path) && $path !== '' && is_readable($path)) { $ca=$path; break; }
     if ($ca === null) throw new RuntimeException('Cadeia de certificados TLS indisponivel no servidor.');
-    $mail = new PHPMailer(true); $mail->isSMTP(); $mail->SMTPAuth = true; $mail->SMTPDebug = 0;
+    $mail = new PHPMailer(true);$mail->bf_transport='PHPMailer'; $mail->isSMTP(); $mail->SMTPAuth = true; $mail->SMTPDebug = 0;
     $mail->Host=$host; $mail->Port=$port; $mail->Username=bf_nfcom_mail_option('usuario_email'); $mail->Password=bf_nfcom_mail_option('senha_email');
     if ($mail->Username === '' || $mail->Password === '') throw new RuntimeException('Credenciais SMTP nao configuradas.');
     $mail->SMTPSecure=$port===465?'ssl':'tls'; $mail->SMTPOptions=array('ssl'=>array('cafile'=>$ca,'verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false));
@@ -155,11 +205,11 @@ function bf_nfcom_mail_deliver($link, $plan, $id, $operator) {
         foreach (bf_nfcom_mail_attachments($bundle,$plan['format'],$work) as $attachment) {
             $mail->addAttachment($attachment['file'],$attachment['name'],'base64',$attachment['mime']);$hashes[$attachment['name']]=$attachment['hash'];
         }
-        $state=array('status'=>'sending','recipient'=>$plan['recipient'],'additional_recipients'=>$plan['additional_recipients'] ?? array(),'from'=>$sender['email'],'number'=>$plan['number'],'format'=>$plan['format'],'include_logo'=>!empty($plan['include_logo']),'operator'=>$operator,'started_at'=>date(DATE_ATOM),'attachments'=>$hashes);
+        $state=array('status'=>'sending','recipient'=>$plan['recipient'],'additional_recipients'=>$plan['additional_recipients'] ?? array(),'from'=>$sender['email'],'transport'=>$sender['transport'],'number'=>$plan['number'],'format'=>$plan['format'],'include_logo'=>!empty($plan['include_logo']),'operator'=>$operator,'started_at'=>date(DATE_ATOM),'attachments'=>$hashes);
         if (file_put_contents($receipt,json_encode($state,JSON_UNESCAPED_UNICODE))===false) throw new RuntimeException('Nao foi possivel registrar o envio.');
         chmod($receipt,0600);
         try {
-            if (!$mail->send()) throw new RuntimeException('SMTP nao confirmou o envio.');
+            if (!bf_nfcom_mail_send_selected($mail)) throw new RuntimeException('SMTP nao confirmou o envio.');
             $state['status']='accepted_by_smtp';$state['message_id']=$mail->getLastMessageID();
         } catch (Throwable $e) {
             $state['status']='failed_or_uncertain';
@@ -183,11 +233,11 @@ function bf_nfcom_mail_send_test($recipient,$sender,$id,$operator,$includeLogo=f
         $mail->Subject='Teste de envio de e-mail - ' . $sender['name'];
         $body="Olá!\n\nEsta mensagem foi enviada para verificar o funcionamento do serviço de e-mail.\n\nSe você recebeu este e-mail, o envio e a entrega para este destinatário foram concluídos.\n\nAtenciosamente,\n" . $sender['name'];
         bf_nfcom_mail_body($mail,$body,$includeLogo);
-        $state=array('status'=>'sending','type'=>'smtp_test','recipient'=>$recipient,'from'=>$sender['email'],'operator'=>$operator,'started_at'=>date(DATE_ATOM));
+        $state=array('status'=>'sending','type'=>'smtp_test','recipient'=>$recipient,'from'=>$sender['email'],'transport'=>$sender['transport'],'operator'=>$operator,'started_at'=>date(DATE_ATOM));
         if (file_put_contents($receipt,json_encode($state))===false) throw new RuntimeException('Falha ao registrar o teste.');
         chmod($receipt,0600);
         try {
-            if (!$mail->send()) throw new RuntimeException('SMTP nao confirmou.');
+            if (!bf_nfcom_mail_send_selected($mail)) throw new RuntimeException('SMTP nao confirmou.');
             $state['status']='accepted_by_smtp';$state['message_id']=$mail->getLastMessageID();
         } catch(Throwable $e) {
             $state['status']='failed_or_uncertain';$state=array_merge($state,bf_nfcom_mail_failure($mail,$e));

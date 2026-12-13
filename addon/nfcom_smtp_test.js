@@ -29,7 +29,7 @@ async function request(data){const response=await fetch(api,data?{method:'POST',
 button.addEventListener('click',async()=>{
 if(!input.value.trim()||!input.checkValidity()){result.textContent='Informe um destinatário válido.';input.focus();return;}
 button.disabled=true;input.disabled=true;result.style.color='#465b73';result.textContent='Enviando teste...';
-try{const boot=await request();sender.textContent='Remetente: '+boot.sender.name+' <'+boot.sender.email+'>';await request({action:'test_smtp',id:boot.test_id,csrf:boot.csrf,recipient:input.value.trim(),include_logo:false});result.textContent='Sucesso: e-mail aceito pelo servidor SMTP para '+input.value.trim()+'. Confira a caixa de entrada e o spam.';result.style.color='#137333';}
+try{const boot=await request();sender.textContent='Remetente: '+boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';const sent=await request({action:'test_smtp',id:boot.test_id,csrf:boot.csrf,recipient:input.value.trim(),include_logo:false});result.textContent='Sucesso: e-mail aceito pelo servidor SMTP para '+input.value.trim()+' via '+sent.result.transport+'. Confira a caixa de entrada e o spam.';result.style.color='#137333';}
 catch(e){result.textContent=e.message;result.style.color='#b42318';}
 finally{button.disabled=false;input.disabled=false;}
 });

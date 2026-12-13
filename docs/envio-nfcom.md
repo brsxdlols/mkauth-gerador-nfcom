@@ -41,3 +41,10 @@ O botao **Testar e-mail** abre um modal exclusivo de teste com remetente visivel
 
 
 O modal permite adicionar ate 10 destinatarios opcionais por nota, em copia oculta, com validacao e deduplicacao. Esses enderecos valem somente para o envio. O link de alteracao abre o cadastro nativo em outra aba; Recarregar e-mail do cadastro atualiza o destinatario principal antes de uma nova previa.
+
+
+## Cliente de envio (1.5.0)
+
+O teste e as notas respeitam client_smtp: mutt usa o executavel e mutt.cfg nativos; php usa PHPMailer. Desativado bloqueia o envio, sem fallback automatico. Remetente e comprovante exibem o cliente usado. Uma troca de cliente depois da previa exige nova previa.
+
+O Mutt instalado nao preserva imagens CID. Nesse transporte a logo segue como anexo e a previa informa a limitacao; o PHPMailer mantem a logo incorporada. PDF/XML sao preservados e destinatarios opcionais recebem copia oculta.
