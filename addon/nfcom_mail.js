@@ -130,10 +130,10 @@
     if(testing || !boot)return;
     const input=byId('bf-test-recipient'),status=byId('bf-test-status'),button=byId('bf-test-send');
     if(!input.value.trim() || !input.checkValidity()){status.textContent='Informe um e-mail de teste v\u00e1lido.';input.focus();return;}
-    testing=true;button.disabled=true;input.disabled=true;byId('bf-test-close').disabled=true;status.textContent='Enviando teste...';
-    try{const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:false});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+' via '+value.result.transport+'. Confira a caixa de entrada e o spam.';}
+    testing=true;button.disabled=true;input.disabled=true;byId('bf-test-logo').disabled=true;byId('bf-test-close').disabled=true;status.textContent='Enviando teste...';
+    try{await bootstrap();byId('bf-test-from').value=boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';const value=await request({action:'test_smtp',id:boot.test_id,recipient:input.value.trim(),include_logo:byId('bf-test-logo').checked});status.textContent='Teste aceito pelo SMTP para '+value.result.recipient+' via '+value.result.transport+'. Confira a caixa de entrada e o spam.';}
     catch(e){status.textContent=e.message+' N\u00e3o houve reenvio autom\u00e1tico.';}
-    finally{testing=false;input.disabled=false;byId('bf-test-close').disabled=false;}
+    finally{testing=false;button.disabled=false;input.disabled=false;byId('bf-test-logo').disabled=false;byId('bf-test-close').disabled=false;}
   });
   testModal.addEventListener('cancel',e=>{if(testing)e.preventDefault();});
 })();

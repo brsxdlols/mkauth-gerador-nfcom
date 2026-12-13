@@ -17,6 +17,7 @@ const style=document.createElement('style');style.textContent=`
 #bf-native-smtp-test p{font-size:14px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
 #bf-native-smtp-test label{display:block;margin:0 0 8px;font-size:14px;font-weight:600}
 #bf-native-smtp-test input{box-sizing:border-box;display:block;width:100%;height:46px;min-height:46px;padding:10px 12px;border:1px solid #b7c5d6;border-radius:6px;background:#fff;color:#243247;font-size:16px;line-height:24px}
+#bf-native-smtp-test input[type=checkbox]{appearance:auto;width:18px;height:18px;min-height:18px;padding:0;flex:0 0 18px;accent-color:#168de2}
 #bf-native-smtp-test button{display:block;appearance:none;-webkit-appearance:none;min-height:44px;padding:11px 18px;margin:16px 0 0;border:0;border-radius:6px;background:#168de2;color:#fff;font-size:15px;font-weight:600;line-height:22px;cursor:pointer}
 #bf-native-smtp-test button:disabled{opacity:.65;cursor:wait}
 #bf-native-smtp-test [role=status]:not(:empty){padding:12px;margin:16px 0 0;border:1px solid currentColor;border-radius:6px;font-size:14px}
@@ -28,8 +29,12 @@ const sender=document.createElement('p');
 const label=document.createElement('label');label.textContent='Destinatário do teste';label.htmlFor='bf-native-test-to';
 const input=document.createElement('input');input.id=label.htmlFor;input.type='email';input.setAttribute('form','bf-smtp-test-only');input.className='form-control';input.placeholder='email@exemplo.com';
 const button=document.createElement('button');button.type='button';button.className='btn btn-primary';button.textContent='Enviar e-mail de teste';
+const logoLabel=document.createElement('label');logoLabel.style.cssText='display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-weight:600';
+const logo=document.createElement('input');logo.type='checkbox';logo.id='bf-native-test-logo';logo.setAttribute('form','bf-smtp-test-only');logoLabel.htmlFor=logo.id;
+logoLabel.append(logo,document.createTextNode('Enviar com logo do provedor'));
+const logoHint=document.createElement('p');logoHint.style.cssText='font-size:12px;color:#5d6e80;margin:4px 0 12px';logoHint.textContent='PHPMailer: logo no corpo. Mutt instalado neste servidor: logo como anexo.';
 const result=document.createElement('p');result.setAttribute('role','status');
-box.append(title,hint,sender,label,input,button,result);
+box.append(title,hint,sender,label,input,logoLabel,logoHint,button,result);
 const form=client?.closest('form') || document.querySelector('form');
 if(form){const row=document.createElement('div');row.className='field is-horizontal';row.style.marginTop='24px';const spacer=document.createElement('div');spacer.className='field-label';spacer.setAttribute('aria-hidden','true');const body=document.createElement('div');body.className='field-body';body.style.minWidth='0';body.append(box);row.append(spacer,body);form.append(row);}else document.body.append(box);
 const testForm=document.createElement('form');testForm.id='bf-smtp-test-only';document.body.append(testForm);
@@ -62,10 +67,10 @@ if(form && /\/executar_email\.hhvm$/.test(new URL(form.action,location.href).pat
 });
 button.addEventListener('click',async()=>{
 if(!input.value.trim()||!input.checkValidity()){result.textContent='Informe um destinatário válido.';input.focus();return;}
-button.disabled=true;input.disabled=true;result.style.color='#465b73';result.textContent='Enviando teste...';
-try{const boot=await request();sender.textContent='Remetente: '+boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';const sent=await request({action:'test_smtp',id:boot.test_id,csrf:boot.csrf,recipient:input.value.trim(),include_logo:false});result.textContent='Sucesso: e-mail aceito pelo servidor SMTP para '+input.value.trim()+' via '+sent.result.transport+'. Confira a caixa de entrada e o spam.';result.style.color='#137333';}
+button.disabled=true;input.disabled=true;logo.disabled=true;result.style.color='#465b73';result.textContent='Enviando teste...';
+try{const boot=await request();sender.textContent='Remetente: '+boot.sender.name+' <'+boot.sender.email+'> ('+boot.sender.transport+')';const sent=await request({action:'test_smtp',id:boot.test_id,csrf:boot.csrf,recipient:input.value.trim(),include_logo:logo.checked});result.textContent='Sucesso: e-mail aceito pelo servidor SMTP para '+input.value.trim()+' via '+sent.result.transport+'. Confira a caixa de entrada e o spam.';result.style.color='#137333';}
 catch(e){result.textContent=e.message;result.style.color='#b42318';}
-finally{button.disabled=false;input.disabled=false;}
+finally{button.disabled=false;input.disabled=false;logo.disabled=false;}
 });
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

@@ -57,3 +57,8 @@ Gravar salva pelo endpoint nativo e valida apenas servidor, porta, TLS, usuario 
 Enviar e-mail de teste e uma acao separada: exige destinatario e envia efetivamente pelo cliente selecionado, sem fallback automatico. A chegada deve ser confirmada na caixa do destinatario. O resultado de conexao fica no modal de gravar; o resultado de envio fica no quadro de teste.
 
 O formulario mantem autenticacao nativa, permissao de configuracao, CSRF e confirmacao dos valores persistidos. A senha nao e registrada ou retornada. A observacao junto ao seletor recomenda PHPMailer para logo no corpo; o campo e o botao de teste seguem as bordas dos campos nativos.
+
+
+## Identificacao e logo no teste (1.7.2)
+
+O email de teste identifica via Mutt ou via PHPMailer no assunto e no texto. Os testes na tela do servidor e no modal do addon oferecem Enviar com logo do provedor, desmarcado inicialmente. No PHPMailer a logo e incorporada; no caminho Mutt validado neste servidor ela segue como anexo. Isso e uma limitacao da integracao/versao observada, nao uma regra geral para todo Mutt. A opcao nao altera o modelo de envio das notas. Gravar continua validando somente conexao e autenticacao, sem enviar email.

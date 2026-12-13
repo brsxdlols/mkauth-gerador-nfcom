@@ -36,10 +36,12 @@
     <p>Envie uma mensagem para verificar o funcionamento do servi&#231;o de e-mail.</p>
     <label for="bf-test-from">Remetente do sistema</label><input id="bf-test-from" class="form-control" readonly>
     <label for="bf-test-recipient">Destinat&#225;rio do teste</label><input id="bf-test-recipient" class="form-control" type="email" placeholder="Seu e-mail para receber o teste" autocomplete="off">
+    <label for="bf-test-logo" style="display:flex;align-items:center;gap:8px"><input id="bf-test-logo" type="checkbox" style="width:18px;height:18px;min-height:18px;flex:0 0 18px"> Enviar com logo do provedor</label>
+    <p class="bf-mail-hint">PHPMailer: logo no corpo. Mutt instalado neste servidor: logo como anexo.</p>
     <p class="bf-mail-hint">Usa a configura&#231;&#227;o salva do servidor de e-mail.</p>
     <p id="bf-test-status" role="status" aria-live="polite"></p>
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-test-send" class="btn btn-primary" disabled>Enviar e-mail de teste</button></div>
 </dialog>
-<link rel="stylesheet" href="nfcom_mail.css?v=1.7.1">
-<script src="nfcom_mail.js?v=1.7.1" defer></script>
+<link rel="stylesheet" href="nfcom_mail.css?v=1.7.2">
+<script src="nfcom_mail.js?v=1.7.2" defer></script>
