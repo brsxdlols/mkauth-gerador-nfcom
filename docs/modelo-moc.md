@@ -22,3 +22,7 @@ Códigos bancários de 44 posições e linhas de 47 são conferidos pelos dígit
 ## Validação
 
 PHP 7.3/8.0, modelo clássico por padrão, seleção/backups em fixture isolada, dados históricos, dedução/devolução, ausência de cobrança inválida, duas notas reais e lote. Os códigos de barras e Pix foram decodificados do PDF renderizado e comparados ao conteúdo original por hash. A avaliação cobre os XML ensaiados, sem certificação formal de todos os cenários fiscais/UF ou de grupos futuros da reforma tributária.
+
+## Prévia antes de salvar
+
+Em Configurações da NFCom, selecione um modelo e clique em **Pré-visualizar modelo**. Informe opcionalmente o número de uma NFCom concluída; em branco, a última concluída será utilizada. O PDF abre em outra aba, respeitando sessão e permissão de configuração, sem salvar a seleção, enviar e-mail ou alterar o XML.
