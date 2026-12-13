@@ -180,8 +180,8 @@ function bf_nfcom_mail_send_test($recipient,$sender,$id,$operator,$includeLogo=f
         if (is_file($receipt)) return json_decode(file_get_contents($receipt),true);
         if ($sender !== bf_nfcom_mail_sender()) throw new RuntimeException('Remetente mudou. Reabra o teste para conferir.');
         $mail=bf_nfcom_mail_transport($sender);$mail->addAddress($recipient);
-        $mail->Subject='Teste de envio - Gerador NFCom';
-        $body="Teste de envio de e-mail do Gerador NFCom.\n\nEsta mensagem confirma o teste da configuracao SMTP atual do MK-Auth.\nNao contem nota fiscal ou XML em anexo.\n\nAtenciosamente,\n" . $sender['name'];
+        $mail->Subject='Teste de envio de e-mail - ' . $sender['name'];
+        $body="Olá!\n\nEsta mensagem foi enviada para verificar o funcionamento do serviço de e-mail.\n\nSe você recebeu este e-mail, o envio e a entrega para este destinatário foram concluídos.\n\nAtenciosamente,\n" . $sender['name'];
         bf_nfcom_mail_body($mail,$body,$includeLogo);
         $state=array('status'=>'sending','type'=>'smtp_test','recipient'=>$recipient,'from'=>$sender['email'],'operator'=>$operator,'started_at'=>date(DATE_ATOM));
         if (file_put_contents($receipt,json_encode($state))===false) throw new RuntimeException('Falha ao registrar o teste.');

@@ -35,5 +35,5 @@
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-template-defaults" class="btn btn-outline-secondary">Usar texto padr&#227;o</button><button type="button" id="bf-template-save" class="btn btn-primary">Salvar modelo</button></div>
 </dialog>
-<link rel="stylesheet" href="nfcom_mail.css?v=1.4.1">
-<script src="nfcom_mail.js?v=1.4.1" defer></script>
+<link rel="stylesheet" href="nfcom_mail.css?v=1.4.2">
+<script src="nfcom_mail.js?v=1.4.2" defer></script>

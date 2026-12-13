@@ -165,7 +165,7 @@ awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
     printf '\n%s\n' "$BEGIN_MARKER"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/gerador_nf_dici/index.hhvm\", \"ptext\": \"NFCOM / Gerador NF DICI\"}');"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/rel_trafego/\", \"ptext\": \"Relatorio de Trafego\"}');"
-    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=1.4.1'; document.head.appendChild(bfSmtpScript); }"
+    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=1.4.2'; document.head.appendChild(bfSmtpScript); }"
     printf '%s\n' "$END_MARKER"
 } > "$tmp/addon.js.new"
 cp "$tmp/addon.js.new" "$menu"
