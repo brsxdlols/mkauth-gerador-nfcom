@@ -31,6 +31,15 @@ try {
     $data=json_decode($raw,true);
     if (!is_array($data) || !isset($data['csrf']) || !is_string($data['csrf']) || !hash_equals($_SESSION['bf_nfcom_mail_csrf'],$data['csrf'])) bf_mail_reply(403,array('error'=>'Sessao expirada. Reabra o envio.'));
     $action=$data['action'] ?? '';
+    if($action==='confirm_smtp_saved'){
+        if(!$perm('perm_config'))bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de configuracao.'));
+        require_once __DIR__.'/nfcom_smtp_probe.php';bf_nfcom_smtp_verify_saved($data['expected'] ?? null);
+        if(bf_nfcom_mail_option('client_smtp')==='desativado')bf_mail_reply(200,array('confirmed'=>true,'enabled'=>false,'message'=>'Configuracao salva com envio desativado. Nenhum teste foi enviado.'));
+        $sender=bf_nfcom_mail_sender();$testId=bin2hex(random_bytes(24));$tests=$_SESSION['bf_nfcom_mail_tests'] ?? array();
+        foreach($tests as $key=>$test)if($test['expires']<time())unset($tests[$key]);while(count($tests)>=20)array_shift($tests);
+        $tests[$testId]=array('sender'=>$sender,'expires'=>time()+900);$_SESSION['bf_nfcom_mail_tests']=$tests;
+        bf_mail_reply(200,array('confirmed'=>true,'enabled'=>true,'sender'=>$sender,'test_id'=>$testId,'can_test'=>(bool)$perm('perm_mensagem')));
+    }
     if($action==='probe_smtp'){
         if(!$perm('perm_config'))bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de configuracao.'));
         require_once __DIR__.'/nfcom_smtp_probe.php';

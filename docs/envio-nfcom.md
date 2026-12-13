@@ -55,3 +55,13 @@ O Mutt instalado nao preserva imagens CID. Nesse transporte a logo segue como an
 Na tela nativa de servidor de e-mail, o addon preserva o endpoint original de salvamento e confere os dados persistidos antes da sondagem SMTP. O modal mostra conexao, TLS e autenticacao, sem enviar mensagem. A senha nao e registrada nem devolvida; a confirmacao usa hash em memoria. O Mutt consulta sua configuracao efetiva; PHPMailer usa as opcoes salvas. Sao exigidas a sessao administrativa, permissao de configuracao e CSRF. A entrega continua sendo validada pelo botao de teste de envio.
 
 A observacao junto ao cliente recomenda PHPMailer para logo no corpo da mensagem. O quadro de teste usa a mesma estrutura de colunas do formulario.
+
+
+A sondagem ao gravar usa a biblioteca SMTP comum para conectar e autenticar com o perfil selecionado; ela nao executa um envio pelo Mutt. O teste completo pelo cliente selecionado acontece no botao Enviar e-mail de teste. A interface distingue perfil consultado de transporte de envio.
+
+
+## Teste do cliente ao gravar (1.7.0)
+
+O fluxo atual substitui a sondagem comum da versao 1.6 por envio real usando o cliente selecionado. O salvamento continua pelo endpoint nativo e os dados persistidos sao conferidos. Se houver destinatario de teste valido preenchido, o teste e executado apos gravar; se estiver vazio, o modal pede o endereco antes de enviar. O aceite SMTP e exibido com o transporte efetivo. Falhas nao provocam troca de cliente nem reenvio automatico. A chegada deve ser confirmada na caixa do destinatario.
+
+O endpoint de sondagem direta permanece apenas por compatibilidade com paginas antigas; o novo fluxo de gravar nao o utiliza.

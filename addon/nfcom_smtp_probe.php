@@ -60,7 +60,7 @@ function bf_nfcom_smtp_probe($profile) {
         $stages[]=array('step'=>'tls','ok'=>true,'message'=>'Conexao TLS estabelecida.');$stage='authentication';
         if($profile['user']===''||$profile['password']===''||!$smtp->authenticate($profile['user'],$profile['password']))throw new RuntimeException('Falha de autenticacao SMTP.');
         $stages[]=array('step'=>'authentication','ok'=>true,'message'=>'Autenticacao aceita pelo servidor.');
-        return array('ok'=>true,'transport'=>$profile['transport'],'stages'=>$stages,'message'=>'Comunicacao e autenticacao SMTP validadas. Nenhuma mensagem foi enviada. Use o teste de envio para conferir a entrega.');
+        return array('ok'=>true,'transport'=>$profile['transport'],'stages'=>$stages,'message'=>'Conexao e autenticacao SMTP validadas com os dados salvos. Esta sondagem nao executa o cliente de envio nem envia mensagem. Use Enviar e-mail de teste para validar o cliente e a entrega.');
     }catch(Throwable $e){
         $mail->ErrorInfo=$e->getMessage();$error=bf_nfcom_mail_failure($mail,$e);
         $stages[]=array('step'=>$stage,'ok'=>false,'message'=>$error['error']);
