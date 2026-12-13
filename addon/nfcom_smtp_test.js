@@ -3,9 +3,16 @@
 if(!/\/conf_email_serv\.hhvm$/.test(location.pathname))return;
 const start=async()=>{
 if(document.getElementById('bf-native-smtp-test'))return;
+const client=document.querySelector('select[name="client_smtp"]') || Array.from(document.querySelectorAll('select')).find(el=>Array.from(el.options).some(x=>x.value==='mutt')&&Array.from(el.options).some(x=>x.value==='php'));
+if(client && !document.getElementById('bf-mail-client-help')){
+  const note=document.createElement('p');note.id='bf-mail-client-help';note.style.cssText='display:block;white-space:normal;max-width:100%;margin:10px 0 16px;padding:12px;border-left:3px solid #168de2;background:#f1f7fd;color:#243247;font-size:14px;line-height:1.5;overflow-wrap:anywhere';
+  note.textContent='Recomendamos PHPMailer para os envios do gerador NFCom com a logo do provedor no corpo do e-mail. Com Mutt, a logo segue como anexo. Após selecionar, clique em Gravar e use Enviar e-mail de teste para validar.';
+  (client.closest('.select')||client).insertAdjacentElement('afterend',note);
+  client.setAttribute('aria-describedby',[client.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));
+}
 const box=document.createElement('section');box.id='bf-native-smtp-test';box.style.cssText='max-width:900px;margin:24px auto;padding:20px;border:1px solid #ccd7e5;border-radius:8px;background:#fff';
 const style=document.createElement('style');style.textContent=`
-#bf-native-smtp-test{box-sizing:border-box;width:calc(100% - 32px);max-width:900px;margin:24px auto;padding:24px;background:#fff;border:1px solid #d7e0eb;border-radius:12px;font-family:Arial,sans-serif;color:#243247;text-align:left}
+#bf-native-smtp-test{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:24px;background:#fff;border:1px solid #d7e0eb;border-radius:12px;font-family:Arial,sans-serif;color:#243247;text-align:left}
 #bf-native-smtp-test h3{font-size:20px;line-height:1.3;margin:0 0 12px;font-weight:600}
 #bf-native-smtp-test p{font-size:14px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
 #bf-native-smtp-test label{display:block;margin:0 0 8px;font-size:14px;font-weight:600}
@@ -13,19 +20,47 @@ const style=document.createElement('style');style.textContent=`
 #bf-native-smtp-test button{display:block;appearance:none;-webkit-appearance:none;min-height:44px;padding:11px 18px;margin:16px 0 0;border:0;border-radius:6px;background:#168de2;color:#fff;font-size:15px;font-weight:600;line-height:22px;cursor:pointer}
 #bf-native-smtp-test button:disabled{opacity:.65;cursor:wait}
 #bf-native-smtp-test [role=status]:not(:empty){padding:12px;margin:16px 0 0;border:1px solid currentColor;border-radius:6px;font-size:14px}
-@media(max-width:600px){#bf-native-smtp-test{padding:18px;width:calc(100% - 24px)}#bf-native-smtp-test button{width:100%}}
+@media(max-width:600px){#bf-native-smtp-test{padding:18px;width:100%}#bf-native-smtp-test button{width:100%}}
 `;document.head.append(style);box.removeAttribute('style');
 const title=document.createElement('h3');title.textContent='Enviar e-mail de teste';
 const hint=document.createElement('p');hint.textContent='Salve a configuração acima antes de testar. Será usada a configuração salva do MK-Auth.';
 const sender=document.createElement('p');
 const label=document.createElement('label');label.textContent='Destinatário do teste';label.htmlFor='bf-native-test-to';
-const input=document.createElement('input');input.id=label.htmlFor;input.type='email';input.className='form-control';input.placeholder='email@exemplo.com';
+const input=document.createElement('input');input.id=label.htmlFor;input.type='email';input.setAttribute('form','bf-smtp-test-only');input.className='form-control';input.placeholder='email@exemplo.com';
 const button=document.createElement('button');button.type='button';button.className='btn btn-primary';button.textContent='Enviar e-mail de teste';
 const result=document.createElement('p');result.setAttribute('role','status');
 box.append(title,hint,sender,label,input,button,result);
-(document.querySelector('form')?.parentElement || document.body).append(box);
+const form=client?.closest('form') || document.querySelector('form');
+if(form){const row=document.createElement('div');row.className='field is-horizontal';row.style.marginTop='24px';const spacer=document.createElement('div');spacer.className='field-label';spacer.setAttribute('aria-hidden','true');const body=document.createElement('div');body.className='field-body';body.style.minWidth='0';body.append(box);row.append(spacer,body);form.append(row);}else document.body.append(box);
+const testForm=document.createElement('form');testForm.id='bf-smtp-test-only';document.body.append(testForm);
 const api='/admin/addons/gerador_nf_dici/nfcom_mail_api.php';
 async function request(data){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||value.result?.error||'Falha ao testar o SMTP.');return value;}
+const saveDialog=document.createElement('dialog');saveDialog.id='bf-smtp-save-modal';saveDialog.style.cssText='box-sizing:border-box;width:560px;max-width:94vw;max-height:85vh;overflow:auto;border:1px solid #d7e0eb;border-radius:12px;padding:22px;color:#243247;background:#fff;font:16px Arial,sans-serif';
+const saveTitle=document.createElement('h3');saveTitle.textContent='Validar servidor de saída';saveTitle.style.marginTop='0';
+const saveStatus=document.createElement('p');saveStatus.setAttribute('role','status');saveStatus.style.cssText='line-height:1.5;overflow-wrap:anywhere';
+const steps=document.createElement('ul');steps.style.cssText='padding-left:20px;line-height:1.7';
+const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='padding:10px 20px;border:0;border-radius:6px;background:#168de2;color:white;font-size:16px';close.addEventListener('click',()=>saveDialog.close());
+saveDialog.append(saveTitle,saveStatus,steps,close);document.body.append(saveDialog);
+let saving=false;saveDialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+if(form && /\/executar_email\.hhvm$/.test(new URL(form.action,location.href).pathname))form.addEventListener('submit',async event=>{
+  event.preventDefault();if(saving)return;if(!form.reportValidity())return;
+  const payload=new FormData(form);if(event.submitter?.name)payload.set(event.submitter.name,event.submitter.value);else payload.set('btn_gravar','Gravar');
+  const expected={};for(const key of ['client_smtp','realname','end_email','servidor_email','usuario_email','porta_email'])expected[key]=String(payload.get(key)||'');expected.tls_email=payload.get('tls_email')==='yes'?'yes':'no';
+  const controls=Array.from(form.querySelectorAll('input,select,textarea,button')).filter(el=>!el.disabled);
+  saving=true;controls.forEach(el=>el.disabled=true);close.disabled=true;steps.replaceChildren();saveStatus.style.color='#243247';saveStatus.textContent='Salvando a configuração no MK-Auth...';saveDialog.showModal();
+  try{
+    if(!crypto.subtle)throw Error('A validação automática exige acesso HTTPS ao painel.');
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(payload.get('senha_email')||'')));expected.password_hash=Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');
+    const saved=await fetch(form.action,{method:'POST',credentials:'same-origin',body:payload});if(!saved.ok)throw Error('O MK-Auth não confirmou o salvamento. HTTP '+saved.status+'.');await saved.text();
+    saveStatus.textContent='Conferindo os dados salvos e validando conexão, TLS e autenticação...';
+    const response=await fetch(api+'?scope=smtp_configuration',{credentials:'same-origin',cache:'no-store'});let token;try{token=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(token.error||'Não foi possível validar a configuração.');
+    const value=await request({action:'probe_smtp',csrf:token.csrf,expected});
+    for(const step of value.result.stages){const item=document.createElement('li');item.textContent=(step.ok?'✓ ':'✗ ')+step.message;steps.append(item);}
+    saveStatus.textContent=value.result.message+(value.result.transport?' Cliente selecionado: '+value.result.transport+'.':'');saveStatus.style.color=value.result.ok?'#137333':(value.result.disabled?'#465b73':'#b42318');
+    result.textContent=saveStatus.textContent;result.style.color=saveStatus.style.color;
+  }catch(e){saveStatus.textContent=e.message;saveStatus.style.color='#b42318';}
+  finally{saving=false;controls.forEach(el=>el.disabled=false);close.disabled=false;}
+});
 button.addEventListener('click',async()=>{
 if(!input.value.trim()||!input.checkValidity()){result.textContent='Informe um destinatário válido.';input.focus();return;}
 button.disabled=true;input.disabled=true;result.style.color='#465b73';result.textContent='Enviando teste...';

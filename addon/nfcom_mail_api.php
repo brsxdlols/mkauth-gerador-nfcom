@@ -9,9 +9,13 @@ function bf_mail_reply($status,$data) { http_response_code($status);echo json_en
 try {
     $operator=$_SESSION['MKA_Usuario'] ?? $_SESSION['MM_Usuario'] ?? '';
     $perm=function($name) use($operator) { return $operator !== '' && is_callable(array('MKAC_PERMISSAO','FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU')) && MKAC_PERMISSAO::FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU($operator,$name); };
-    if (!$perm('perm_mensagem')) bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de mensagens.'));
+    if (!$perm('perm_mensagem') && !$perm('perm_config')) bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa.'));
     if (!$LOADMYSQL->set_charset('utf8mb4')) throw new RuntimeException('Conexao de dados indisponivel.');
     if (empty($_SESSION['bf_nfcom_mail_csrf'])) $_SESSION['bf_nfcom_mail_csrf']=bin2hex(random_bytes(32));
+    if($_SERVER['REQUEST_METHOD']==='GET' && ($_GET['scope'] ?? '')==='smtp_configuration'){
+        if(!$perm('perm_config'))bf_mail_reply(403,array('error'=>'Permissao de configuracao necessaria.'));
+        bf_mail_reply(200,array('csrf'=>$_SESSION['bf_nfcom_mail_csrf']));
+    }
     if ($_SERVER['REQUEST_METHOD']==='GET') {
         $sender=bf_nfcom_mail_sender();$testId=bin2hex(random_bytes(24));
         $tests=$_SESSION['bf_nfcom_mail_tests'] ?? array();
@@ -27,6 +31,17 @@ try {
     $data=json_decode($raw,true);
     if (!is_array($data) || !isset($data['csrf']) || !is_string($data['csrf']) || !hash_equals($_SESSION['bf_nfcom_mail_csrf'],$data['csrf'])) bf_mail_reply(403,array('error'=>'Sessao expirada. Reabra o envio.'));
     $action=$data['action'] ?? '';
+    if($action==='probe_smtp'){
+        if(!$perm('perm_config'))bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de configuracao.'));
+        require_once __DIR__.'/nfcom_smtp_probe.php';
+        bf_nfcom_smtp_verify_saved($data['expected'] ?? null);
+        if(($_SESSION['bf_nfcom_probe_at'] ?? 0)>time()-10)throw new RuntimeException('Aguarde alguns segundos antes de validar novamente.');
+        $_SESSION['bf_nfcom_probe_at']=time();$disabled=bf_nfcom_mail_option('client_smtp')==='desativado';
+        if($disabled)bf_mail_reply(200,array('result'=>array('ok'=>false,'disabled'=>true,'stages'=>array(),'message'=>'Configuracao salva com envio desativado. Nenhuma conexao foi realizada.')));
+        $profile=bf_nfcom_smtp_probe_profile();session_write_close();
+        $result=bf_nfcom_smtp_probe($profile);bf_mail_reply(200,array('result'=>$result));
+    }
+    if(in_array($action,array('test_smtp','preview','send'),true)&&!$perm('perm_mensagem'))bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa de mensagens.'));
     if ($action==='test_smtp') {
         $id=$data['id'] ?? '';
         if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/D',$id) || !isset($_SESSION['bf_nfcom_mail_tests'][$id]) || $_SESSION['bf_nfcom_mail_tests'][$id]['expires']<time()) throw new RuntimeException('Teste expirado. Reabra a configuracao.');

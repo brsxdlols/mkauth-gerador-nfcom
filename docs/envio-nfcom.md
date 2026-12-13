@@ -48,3 +48,10 @@ O modal permite adicionar ate 10 destinatarios opcionais por nota, em copia ocul
 O teste e as notas respeitam client_smtp: mutt usa o executavel e mutt.cfg nativos; php usa PHPMailer. Desativado bloqueia o envio, sem fallback automatico. Remetente e comprovante exibem o cliente usado. Uma troca de cliente depois da previa exige nova previa.
 
 O Mutt instalado nao preserva imagens CID. Nesse transporte a logo segue como anexo e a previa informa a limitacao; o PHPMailer mantem a logo incorporada. PDF/XML sao preservados e destinatarios opcionais recebem copia oculta.
+
+
+## Validacao apos salvar (1.6.0)
+
+Na tela nativa de servidor de e-mail, o addon preserva o endpoint original de salvamento e confere os dados persistidos antes da sondagem SMTP. O modal mostra conexao, TLS e autenticacao, sem enviar mensagem. A senha nao e registrada nem devolvida; a confirmacao usa hash em memoria. O Mutt consulta sua configuracao efetiva; PHPMailer usa as opcoes salvas. Sao exigidas a sessao administrativa, permissao de configuracao e CSRF. A entrega continua sendo validada pelo botao de teste de envio.
+
+A observacao junto ao cliente recomenda PHPMailer para logo no corpo da mensagem. O quadro de teste usa a mesma estrutura de colunas do formulario.

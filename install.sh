@@ -112,7 +112,7 @@ if [ -f "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" ]; then
     say "Patch BF NFCOM XML FIX existente preservado no fluxo nativo. Novo fluxo XML independente."
     printf '%s\n' 'BF-NFCOM-XML-FIX-preserved' > "$backup/emergency-patch-preserved"
 fi
-for required in print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css print/nota.html print/topo.html; do
+for required in print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css nfcom_smtp_test.js nfcom_smtp_probe.php print/nota.html print/topo.html; do
     [ -s "$stage_addon/$required" ] || die "Impressao XML incompleta: $required"
 done
 for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do
@@ -165,7 +165,7 @@ awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
     printf '\n%s\n' "$BEGIN_MARKER"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/gerador_nf_dici/index.hhvm\", \"ptext\": \"NFCOM / Gerador NF DICI\"}');"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/rel_trafego/\", \"ptext\": \"Relatorio de Trafego\"}');"
-    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=1.5.0'; document.head.appendChild(bfSmtpScript); }"
+    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=1.6.0'; document.head.appendChild(bfSmtpScript); }"
     printf '%s\n' "$END_MARKER"
 } > "$tmp/addon.js.new"
 cp "$tmp/addon.js.new" "$menu"
