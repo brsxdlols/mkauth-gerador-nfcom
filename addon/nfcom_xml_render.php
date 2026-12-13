@@ -80,7 +80,7 @@ function bf_nfcom_parse($xml, $expectedKey = null) {
     return $out;
 }
 function bf_nfcom_escape($value) { return htmlspecialchars($value === null || $value === '' ? 'Não informado no XML' : (string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function bf_nfcom_render($record, $top, $template, $qrData) {
+function bf_nfcom_render($record, $top, $template, $qrData, $logoData=null) {
     if (empty($record['CLIENTE_COMPLEMENTO'])) $template = str_replace('{CLIENTE_COMPLEMENTO}', '', $template);
     if (!preg_match('/<!-- BEGIN BLOCK_ITENS -->(.*?)<!-- END BLOCK_ITENS -->/s', $template, $match)) throw new RuntimeException('Layout XML sem bloco de itens.');
     $rowTemplate = preg_replace('/<!-- (?:BEGIN|END) BLOCK_DADOSITENS -->/', '', $match[1]);
@@ -92,7 +92,12 @@ function bf_nfcom_render($record, $top, $template, $qrData) {
     $template = preg_replace('/<!-- BEGIN BLOCK_UNCONCLUIDA -->.*?<!-- END BLOCK_UNCONCLUIDA -->/s', '', $template);
     $record['CONSULTAQRCODE'] = $qrData;
     $record['CHAVE'] = implode(' ', str_split($record['CHAVE'], 4));
-    $record['PROVEDORLOGO'] = ''; // Branding is optional; never replace historical fiscal identity.
+    $logoHtml='';
+    if($logoData!==null && $logoData!==''){
+        if(!is_string($logoData)||strlen($logoData)>3*1024*1024||!preg_match('/^data:image\/(?:png|jpeg|gif);base64,[A-Za-z0-9+\/=]+$/D',$logoData))throw new RuntimeException('Logo de impressao invalida.');
+        $logoHtml='<img class="bf-provider-logo" src="'.htmlspecialchars($logoData,ENT_QUOTES,'UTF-8').'" alt="Logo do provedor">';
+    }
+    $template=str_replace('{PROVEDORLOGO}',$logoHtml,$template);
     $template = preg_replace_callback('/\{([A-Z_]+)\}/', function ($m) use ($record) { return bf_nfcom_escape($record[$m[1]] ?? null); }, $template);
     $template = str_replace('id="chave-formatada"', 'class="chave-formatada"', $template);
     $warning = $record['AMBIENTE'] === '2' ? '<div class="bf-warning">HOMOLOGAÇÃO — SEM VALOR FISCAL</div>' : '';

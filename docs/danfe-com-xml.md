@@ -43,3 +43,8 @@ Referência de leiaute dos itens: [MOC Online NFCom — DANFE-COM](https://moc.s
 ## 1.3.1 — navegacao das listagens
 
 Corrige a codificacao duplicada dos textos da paginacao. Os controles ficam depois da tabela e do formulario de selecao: primeira, anterior, numeros, proxima, ultima e salto direto de pagina. Filtros sao preservados e os botoes de limite ficam inativos. O limite no banco permanece em 50 registros.
+
+
+## Logo no documento (1.8.0)
+
+Impressao, download e anexo PDF usam a logo nativa do provedor incorporada como imagem data URI, sem depender de URL, navegador ou acesso a arquivos locais pelo conversor. A imagem e opcional: quando ausente, o documento continua sem imagem quebrada. Nome, CNPJ, endereco, tributos, itens e protocolo permanecem os do XML autorizado. A logo e apenas identidade visual atual do provedor.

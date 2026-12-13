@@ -15,6 +15,11 @@ $html = bf_nfcom_render($r, '', file_get_contents(__DIR__ . '/../addon/print/not
 check(strpos($html, 'RUA ANTIGA') !== false && strpos($html, 'SERVICO B') !== false, 'Renderizacao historica');
 check(!preg_match('/\{[A-Z_]+\}/', $html), 'Nenhum marcador pendente');
 check(strpos($html, 'Não informado no XML') !== false, 'Ausencia explicita');
+$logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=';
+$withLogo=bf_nfcom_render($r,'',file_get_contents(__DIR__.'/../addon/print/nota.html'),'data:image/png;base64,AA==',$logo);
+check(strpos($withLogo,'class="bf-provider-logo"')!==false&&strpos($withLogo,'src="'.$logo.'"')!==false,'Logo incorporada como imagem sem alterar dados fiscais');
+check(strpos($html,'class="bf-provider-logo"')===false,'Sem logo nao cria imagem quebrada');
+$rejected=false;try{bf_nfcom_render($r,'',file_get_contents(__DIR__.'/../addon/print/nota.html'),'data:image/png;base64,AA==','https://externo.example/logo.png');}catch(RuntimeException $e){$rejected=true;}check($rejected,'Logo nao pode carregar URL externa');
 check(bf_nfcom_decimal('0.00') === '0,00', 'Zero autorizado preservado');
 check(bf_nfcom_decimal('1.12345678') === '1,12345678', 'Precisao autorizada preservada');
 $bad = array(str_replace('>100<', '>101<', $xml), str_replace('202611', '202613', $xml), str_replace('NFCom' . $key . '"', 'NFCom' . str_repeat('2',44) . '"', $xml), str_replace('http://www.portalfiscal.inf.br/nfcom', 'urn:invalid', $xml), '<!DOCTYPE x [<!ENTITY x SYSTEM "file:///etc/passwd">]>' . $xml, str_replace('tpAmb=1', 'tpAmb=2', $xml));

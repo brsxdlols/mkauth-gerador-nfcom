@@ -37,10 +37,21 @@ function bf_nfcom_qr_data($record, $work) {
     if ($status !== 0 || !is_readable($work . '/qr.png')) throw new RuntimeException('Falha ao gerar QR Code.');
     return 'data:image/png;base64,' . base64_encode(file_get_contents($work . '/qr.png'));
 }
+function bf_nfcom_print_logo_data() {
+    if(!defined('DIR2MKFILES'))return null;
+    foreach(array('logo.jpg','logo.png','logo.jpeg') as $name){
+        $file=rtrim(DIR2MKFILES,'/').'/'.$name;
+        if(!is_file($file)||!is_readable($file)||filesize($file)>2*1024*1024)continue;
+        $info=@getimagesize($file);
+        if(!$info||!in_array($info['mime'] ?? '',array('image/jpeg','image/png','image/gif'),true))continue;
+        return 'data:'.$info['mime'].';base64,'.base64_encode(file_get_contents($file));
+    }
+    return null;
+}
 function bf_nfcom_html($records, $work) {
     $top = file_get_contents(__DIR__ . '/print/topo.html'); $note = file_get_contents(__DIR__ . '/print/nota.html');
-    $html = $top;
-    foreach ($records as $record) $html .= bf_nfcom_render($record, $top, $note, bf_nfcom_qr_data($record, $work));
+    $html = $top;$logoData=bf_nfcom_print_logo_data();
+    foreach ($records as $record) $html .= bf_nfcom_render($record, $top, $note, bf_nfcom_qr_data($record, $work),$logoData);
     return $html . '</body></html>';
 }
 function bf_nfcom_pdf_file($records, $work) {
