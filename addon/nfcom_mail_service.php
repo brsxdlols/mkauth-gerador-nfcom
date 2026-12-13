@@ -66,7 +66,7 @@ function bf_nfcom_mail_plan($bundle, $recipient, $format, $template, $extra=arra
     foreach ($variables as $key=>$value) $replace['{' . $key . '}'] = (string)$value;
     $subject = strtr($template['subject'], $replace); $body = strtr($template['body'], $replace);
     if (preg_match('/[\r\n]/', $subject) || strlen($subject)>998) throw new RuntimeException('Assunto resultante invalido.');
-    return array('recipient'=>$recipient,'additional_recipients'=>bf_nfcom_mail_extra_recipients($recipient,$extra),'format'=>$format,'subject'=>$subject,'body'=>$body,'include_logo'=>$template['include_logo'],'number'=>$bundle['record']['NUMERO'],'customer'=>$variables['nome_cliente'],'key'=>$bundle['record']['CHAVE']);
+    return array('recipient'=>$recipient,'print_layout'=>bf_nfcom_print_layout_current(),'additional_recipients'=>bf_nfcom_mail_extra_recipients($recipient,$extra),'format'=>$format,'subject'=>$subject,'body'=>$body,'include_logo'=>$template['include_logo'],'number'=>$bundle['record']['NUMERO'],'customer'=>$variables['nome_cliente'],'key'=>$bundle['record']['CHAVE']);
 }
 function bf_nfcom_mail_logo() {
     if (!defined('DIR2MKFILES')) return null;
@@ -174,11 +174,11 @@ function bf_nfcom_mail_transport($sender) {
     $mail->Timeout=25; $mail->Timelimit=40; $mail->CharSet='UTF-8'; $mail->setFrom($sender['email'],$sender['name']); $mail->isHTML(false);
     return $mail;
 }
-function bf_nfcom_mail_attachments($bundle, $format, $work) {
+function bf_nfcom_mail_attachments($bundle, $format, $work,$layout=null) {
     if (!in_array($format,array('both','pdf','xml'),true)) throw new RuntimeException('Formato de anexo invalido.');
     $files=array();$number=$bundle['record']['NUMERO'];
     if ($format !== 'xml') {
-        $pdf=bf_nfcom_pdf_file(array($bundle['record']),$work);
+        $pdf=bf_nfcom_pdf_file(array($bundle['record']),$work,$layout);
         $files[]=array('file'=>$pdf,'name'=>'DANFE-COM-' . $number . '.pdf','mime'=>'application/pdf','hash'=>hash_file('sha256',$pdf));
     }
     if ($format !== 'pdf') {
@@ -204,7 +204,7 @@ function bf_nfcom_mail_deliver($link, $plan, $id, $operator) {
         if ($sender !== $plan['sender']) throw new RuntimeException('Remetente alterado. Confira uma nova previa.');
         $mail=bf_nfcom_mail_transport($sender); $mail->addAddress($plan['recipient']);foreach(bf_nfcom_mail_extra_recipients($plan['recipient'],$plan['additional_recipients'] ?? array()) as $email)$mail->addBCC($email); $mail->Subject=$plan['subject'];bf_nfcom_mail_body($mail,$plan['body'],!empty($plan['include_logo']));
         $work=bf_nfcom_workdir(); $hashes=array();
-        foreach (bf_nfcom_mail_attachments($bundle,$plan['format'],$work) as $attachment) {
+        foreach (bf_nfcom_mail_attachments($bundle,$plan['format'],$work,$plan['print_layout'] ?? null) as $attachment) {
             $mail->addAttachment($attachment['file'],$attachment['name'],'base64',$attachment['mime']);$hashes[$attachment['name']]=$attachment['hash'];
         }
         $state=array('status'=>'sending','recipient'=>$plan['recipient'],'additional_recipients'=>$plan['additional_recipients'] ?? array(),'from'=>$sender['email'],'transport'=>$sender['transport'],'number'=>$plan['number'],'format'=>$plan['format'],'include_logo'=>!empty($plan['include_logo']),'operator'=>$operator,'started_at'=>date(DATE_ATOM),'attachments'=>$hashes);

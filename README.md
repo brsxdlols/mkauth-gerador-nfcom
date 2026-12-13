@@ -1,5 +1,10 @@
 # MK-Auth — Gerador NFCOM / NF DICI
 
+## Modelo opcional baseado no MOC — 2.0.0
+
+A configuração nativa de NFCom recebe uma seção independente para escolher o modelo do addon. O novo DANFE-COM usa o XML autorizado, inclui assinante, período, protocolo/data de autorização, itens e tributos detalhados, e apresenta cobrança existente em área separada. O modelo atual continua como padrão; modelos nativos e configurações de emissão não são alterados. Veja [referências, limites e validações](docs/modelo-moc.md).
+
+
 Distribuição independente do addon Gerador de NFcom + DICI para MK-Auth, incluindo o layout `modelo01` de impressão NFCOM.
 
 ## Instalação ou atualização

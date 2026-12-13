@@ -41,7 +41,9 @@ function bf_nfcom_parse($xml, $expectedKey = null) {
     if ($compet !== null && !preg_match('/^\d{4}(?:0[1-9]|1[0-2])$/D', $compet)) throw new RuntimeException('Competência fiscal inválida.');
     $out = array('CHAVE' => $key, 'PROTOCOLO' => $protocol, 'NUMERO' => $get('ide/nNF'), 'SERIE' => $get('ide/serie'),
         'EMISSAO' => bf_nfcom_date($get('ide/dhEmi'), true), 'REF' => $compet === null ? null : substr($compet, 4, 2) . '/' . substr($compet, 0, 4),
-        'VENCIMENTO' => bf_nfcom_date($get('gFat/dVencFat')), 'AMBIENTE' => $get('ide/tpAmb'), 'items' => array());
+        'VENCIMENTO' => bf_nfcom_date($get('gFat/dVencFat')), 'AMBIENTE' => $get('ide/tpAmb'), 'items' => array(), 'moc'=>array());
+    foreach(array('subscriber'=>'assinante/iCodAssinante','contract'=>'assinante/nContrato','phone'=>'assinante/NroTermPrinc','period_start'=>'gFat/dPerUsoIni','period_end'=>'gFat/dPerUsoFim','barcode'=>'gFat/codBarras','pix'=>'gFat/gPIX/urlQRCodePIX','fiscal_message'=>'infAdic/infAdFisco','extra_message'=>'infAdic/infCpl') as $name=>$path)$out['moc'][$name]=$get($path);
+    $out['moc']['authorized_at']=bf_nfcom_value($xp,$prot,'dhRecbto');
     if (!preg_match('/^\d{1,9}$/D', (string)$out['NUMERO']) || !preg_match('/^\d{1,3}$/D', (string)$out['SERIE']) || !in_array($out['AMBIENTE'], array('1','2'), true)) throw new RuntimeException('Identificação fiscal inválida no XML.');
     foreach (array('BASE_ICMS'=>'ICMSTot/vBC','VALOR_ICMS'=>'ICMSTot/vICMS','VALOR_PIS'=>'vPIS','VALOR_COFINS'=>'vCOFINS','VALOR_FUST'=>'vFUST','VALOR_FUNTTEL'=>'vFUNTTEL','VALOR_IBPT'=>'vTotTrib','VTOTAL'=>'vNF') as $field=>$path) {
         $v = $get('total/' . $path); $out[$field] = $v === null ? null : 'R$ ' . bf_nfcom_decimal($v);
@@ -67,6 +69,11 @@ function bf_nfcom_parse($xml, $expectedKey = null) {
         $tax = $group ? bf_nfcom_value($xp, $group, 'vICMS') : null;
         $row['ITEM_PERC_ICMS'] = $rate === null ? null : bf_nfcom_decimal($rate);
         $row['ITEM_VALOR_ICMS'] = $tax === null ? null : bf_nfcom_decimal($tax);
+        $row['MOC_UNIT']=$v('prod/uMed');$row['MOC_CLASS']=$v('prod/cClass');$row['MOC_RETURN']=$v('prod/indDevolucao');
+        $row['MOC_BASE_ICMS']=$group?bf_nfcom_value($xp,$group,'vBC'):null;
+        $row['MOC_RATE_FCP']=$group?bf_nfcom_value($xp,$group,'pFCP'):null;$row['MOC_VALUE_FCP']=$group?bf_nfcom_value($xp,$group,'vFCP'):null;
+        $row['MOC_DISCOUNT']=$v('prod/vDesc');$row['MOC_VALUE_RAW']=$v('prod/vProd');$row['MOC_TAXES']=array();
+        foreach(array('PIS','COFINS','FUST','FUNTTEL') as $tax)$row['MOC_TAXES'][$tax]=array('base'=>$v('imposto/'.$tax.'/vBC'),'rate'=>$v('imposto/'.$tax.'/p'.$tax),'value'=>$v('imposto/'.$tax.'/v'.$tax));
         $out['items'][] = $row;
     }
     if (!$out['items']) throw new RuntimeException('XML sem itens de serviço.');

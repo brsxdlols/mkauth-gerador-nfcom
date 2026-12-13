@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix='nfcom-install-fixture-') as temp:
     curl = tools/'curl'
     curl.write_text('#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\nshift\ncp "$FIXTURE_ARCHIVE" "$1"\n')
     curl.chmod(0o755)
+    mailstate=root/'mail';mailstate.mkdir();(mailstate/'print-layout.json').write_text('{"layout":"moc"}')
     env = dict(os.environ, PATH=str(tools)+os.pathsep+os.environ['PATH'], FIXTURE_ARCHIVE=str(archive))
     for iteration in range(2):
         subprocess.run(['sh', str(installer)], env=env, check=True, stdout=subprocess.DEVNULL)
@@ -37,9 +38,12 @@ with tempfile.TemporaryDirectory(prefix='nfcom-install-fixture-') as temp:
         menu = (mk/'admin/addons/addon.js').read_text()
         assert menu.count('addons/gerador_nf_dici/index.hhvm') == 1
         assert menu.count('addons/rel_trafego/') == 1
+        assert (mailstate/'print-layout.json').read_text()=='{"layout":"moc"}'
         if iteration == 0: (addon/'rollback-sentinel').write_text('restore-me')
     assert not (addon/'rollback-sentinel').exists()
+    (mailstate/'print-layout.json').write_text('{"layout":"classic"}')
     subprocess.run(['sh', str(installer), '--rollback', 'latest'], env=env, check=True, stdout=subprocess.DEVNULL)
+    assert (mailstate/'print-layout.json').read_text()=='{"layout":"moc"}'
     assert (addon/'rollback-sentinel').read_text() == 'restore-me'
     assert {p.name:p.read_bytes() for p in native.iterdir()} == before
 print('OK: duas atualizacoes idempotentes, patch BF V1.1, layout nativo e rollback preservados em fixture isolada.')
