@@ -14,7 +14,7 @@
   }
   async function bootstrap() { boot = await request(); return boot; }
   function currentTemplate() { return {subject:byId('bf-mail-subject-template').value,body:byId('bf-mail-body-template').value,include_logo:!!boot.template.include_logo}; }
-  function invalidate() { revision++; byId('bf-mail-submit').disabled=true; status('Mensagem alterada. Clique em Atualizar prévia antes de enviar.'); }
+  function invalidate() { revision++; byId('bf-mail-submit').disabled=true; status('Alterações pendentes. Atualize a prévia para enviar.'); }
   function showPreview(entry) {
     byId('bf-mail-preview-subject').textContent=entry.preview.subject;
     byId('bf-mail-preview-body').textContent=entry.preview.body;
@@ -29,8 +29,8 @@
     const result=document.createElement('small');result.setAttribute('aria-live','polite');
     entry.input=input;entry.result=result;entry.extraInputs=[];
     const extraBox=document.createElement('div');extraBox.className='bf-mail-extra-list';
-    const add=document.createElement('button');add.type='button';add.className='btn btn-link';add.textContent='+ Adicionar outro destinatário';
-    const note=document.createElement('small');note.textContent='Opcionais: recebem a mesma nota em cópia oculta, somente neste envio (até 10).';
+    const add=document.createElement('button');add.type='button';add.className='btn btn-link';add.textContent='+ Outro destinatário';
+    const note=document.createElement('small');note.textContent='Até 10 cópias ocultas, somente neste envio.';
     add.addEventListener('click',()=>{
       if(entry.extraInputs.length>=10)return;
       const row=document.createElement('div');row.className='bf-mail-extra-row';
@@ -39,12 +39,16 @@
       field.addEventListener('input',invalidate);remove.addEventListener('click',()=>{entry.extraInputs=entry.extraInputs.filter(x=>x!==field);row.remove();add.disabled=false;invalidate();});
       entry.extraInputs.push(field);row.append(field,remove);extraBox.append(row);add.disabled=entry.extraInputs.length>=10;invalidate();field.focus();
     });
-    const edit=document.createElement('a');edit.textContent='Alterar e-mail no cadastro';edit.target='_blank';edit.rel='noopener';
+    const edit=document.createElement('a');edit.textContent='Alterar cadastro';edit.target='_blank';edit.rel='noopener';
     if(entry.customer_edit_url)edit.href=entry.customer_edit_url;else edit.hidden=true;
-    const reread=document.createElement('button');reread.type='button';reread.className='btn btn-link';reread.textContent='Recarregar e-mail do cadastro';
+    const reread=document.createElement('button');reread.type='button';reread.className='btn btn-link';reread.textContent='Usar e-mail do cadastro';
     reread.addEventListener('click',async()=>{invalidate();try{const value=await request({action:'preview',uuid:entry.uuid,format:byId('bf-mail-format').value,template:currentTemplate()});input.value=value.registered_email;hint.textContent='E-mail no cadastro: '+value.registered_email;await refresh();}catch(e){status(e.message,true);}});
     input.addEventListener('input',invalidate);input.addEventListener('focus',()=>showPreview(entry));
-    box.append(title,label,input,hint,edit,reread,extraBox,add,note,result);return box;
+    const options=document.createElement('details');options.className='bf-mail-recipient-options';
+    const summary=document.createElement('summary');summary.textContent='Cadastro e cópias';
+    const links=document.createElement('div');links.className='bf-mail-customer-links';links.append(edit,reread);
+    options.append(summary,hint,links,extraBox,add,note);
+    box.append(title,label,input,options,result);return box;
   }
   async function refresh() {
     if (busy) return;
@@ -54,17 +58,18 @@
         const value=await request({action:'preview',uuid:entry.uuid,recipient:entry.input.value.trim(),additional_recipients:entry.extraInputs.map(x=>x.value.trim()),format:byId('bf-mail-format').value,template:currentTemplate()});
         if(current!==revision) return;
         entry.id=value.id;entry.preview=value.preview;entry.valid=value.valid_recipient;
-        entry.result.textContent=entry.valid?'Pronto para enviar.':'Informe um e-mail válido.';entry.result.className=entry.valid?'':'bf-mail-error';
+        entry.result.textContent=entry.valid?'':'Informe um e-mail válido.';entry.result.className=entry.valid?'':'bf-mail-error';
       }
       if(current!==revision) return;
       showPreview(entries[0]);const valid=entries.every(x=>x.valid);
-      byId('bf-mail-submit').disabled=!valid;status(valid?'Confira remetente, destinatários, anexos e mensagem. O envio ocorrerá ao clicar em Enviar agora.':'Corrija os destinatários e atualize a prévia.',!valid);
+      byId('bf-mail-submit').disabled=!valid;status(valid?'':'Corrija os destinatários e atualize a prévia.',!valid);
     } catch(e) { status(e.message,true); }
   }
   async function open(ids) {
     if (modal.open || busy) return;
     const generation=++revision;
     ids=[...new Set(ids)];if(!ids.length || ids.length>50) { alert('Selecione entre 1 e 50 notas da página atual.'); return; }
+    modal.querySelectorAll('details').forEach(el=>el.open=false);modal.querySelector('.bf-mail-content').scrollTop=0;
     entries=[];byId('bf-mail-recipients').replaceChildren();byId('bf-mail-submit').disabled=true;modal.showModal();status('Carregando configuração de envio...');
     const loadingControls=['bf-mail-format','bf-mail-subject-template','bf-mail-body-template','bf-mail-refresh'];
     loadingControls.forEach(id=>byId(id).disabled=true);
@@ -78,7 +83,7 @@
         byId('bf-mail-recipients').append(makeRecipient(entry,entries.length-1));
       }
       showPreview(entries[0]);const valid=entries.every(x=>x.valid);byId('bf-mail-submit').disabled=!valid;
-      status(valid?'Confira os dados. Nenhum documento foi enviado ainda.':'Há destinatários ausentes ou inválidos. Corrija e atualize a prévia.',!valid);
+      status(valid?'':'Corrija os destinatários e atualize a prévia.',!valid);
     } catch(e) { status(e.message,true); }
     finally { if(generation===revision && modal.open)loadingControls.forEach(id=>byId(id).disabled=false); }
   }

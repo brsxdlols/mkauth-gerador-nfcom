@@ -1,10 +1,11 @@
 <dialog id="bf-nfcom-mail-dialog" class="bf-mail-dialog" aria-labelledby="bf-mail-title">
   <div class="bf-mail-head"><h2 id="bf-mail-title">Enviar NFCom por e-mail</h2><button type="button" id="bf-mail-close" aria-label="Fechar">&times;</button></div>
   <div class="bf-mail-content">
-    <p>Confira os endere&#231;os e os anexos antes de enviar. Cada nota ser&#225; enviada separadamente.</p>
-    <label for="bf-mail-from">Remetente do sistema</label><input id="bf-mail-from" class="form-control" readonly>
-    <p class="bf-mail-hint">Definido em <a href="../../conf_email_serv.hhvm" target="_blank" rel="noopener">Op&#231;&#245;es &rarr; E-mail &rarr; Servidor</a>. A senha SMTP n&#227;o &#233; exibida aqui.</p>
-    <p id="bf-mail-logo-info" class="bf-mail-hint"></p>
+    <label for="bf-mail-from">De</label><input id="bf-mail-from" class="form-control" readonly>
+    <details class="bf-mail-sender-details"><summary>Detalhes do remetente</summary>
+      <p class="bf-mail-hint"><a href="../../conf_email_serv.hhvm" target="_blank" rel="noopener">Configurar servidor de e-mail</a></p>
+      <p id="bf-mail-logo-info" class="bf-mail-hint"></p>
+    </details>
     <label for="bf-mail-format">Anexos</label><select id="bf-mail-format" class="form-select"><option value="both">PDF + XML autorizado</option><option value="pdf">Somente PDF (DANFE-COM)</option><option value="xml">Somente XML autorizado</option></select>
     <div id="bf-mail-recipients" class="bf-mail-recipients"></div>
     <details id="bf-mail-edit-message"><summary>Editar mensagem deste envio</summary>
@@ -12,7 +13,7 @@
       <label for="bf-mail-body-template">Texto</label><textarea id="bf-mail-body-template" class="form-control" rows="7" maxlength="8000"></textarea>
       <p class="bf-mail-hint">Vari&#225;veis: {nome_cliente}, {numero}, {serie}, {competencia}, {valor_total}, {vencimento}, {nome_provedor}, {protocolo}, {documentos}.</p>
     </details>
-    <div class="bf-mail-preview"><h3>Pr&#233;via da mensagem</h3><p id="bf-mail-preview-subject"></p><pre id="bf-mail-preview-body"></pre></div>
+    <details id="bf-mail-preview" class="bf-mail-preview"><summary>Ver mensagem</summary><p id="bf-mail-preview-subject"></p><pre id="bf-mail-preview-body"></pre></details>
     <p id="bf-mail-status" role="status" aria-live="polite"></p>
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-mail-refresh" class="btn btn-outline-primary">Atualizar pr&#233;via</button><button type="button" id="bf-mail-submit" class="btn btn-primary" disabled>Enviar agora</button></div>
@@ -43,5 +44,5 @@
   </div>
   <div class="bf-mail-actions"><button type="button" id="bf-test-send" class="btn btn-primary" disabled>Enviar e-mail de teste</button></div>
 </dialog>
-<link rel="stylesheet" href="nfcom_mail.css?v=2.0.0">
-<script src="nfcom_mail.js?v=2.0.0" defer></script>
+<link rel="stylesheet" href="nfcom_mail.css?v=2.0.1">
+<script src="nfcom_mail.js?v=2.0.1" defer></script>

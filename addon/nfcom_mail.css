@@ -27,3 +27,21 @@
 .bf-mail-extra-row{display:flex;gap:8px;align-items:center;margin:6px 0}.bf-mail-extra-list{width:100%}
 
 .bf-test-dialog{width:min(520px,94vw)}.bf-test-dialog input{min-height:44px;font-size:16px}.bf-test-dialog [role=status]{overflow-wrap:anywhere}
+
+/* Direct send summary; advanced controls stay available on demand. */
+#bf-nfcom-mail-dialog{width:min(680px,94vw)}
+#bf-nfcom-mail-dialog .bf-mail-content{padding:14px 20px}
+#bf-nfcom-mail-dialog .bf-mail-content>label:first-child{margin-top:0}
+#bf-nfcom-mail-dialog .bf-mail-recipients{margin:12px 0}
+#bf-nfcom-mail-dialog .bf-mail-recipient{padding:10px 12px}
+#bf-nfcom-mail-dialog .bf-mail-recipient label{margin-top:8px}
+#bf-nfcom-mail-dialog details{margin-top:8px}
+#bf-nfcom-mail-dialog summary{font-size:13px;color:#35618b}
+#bf-nfcom-mail-dialog .bf-mail-preview{padding:10px 12px;margin-top:10px}
+#bf-nfcom-mail-dialog .bf-mail-preview[open] summary{margin-bottom:10px}
+#bf-nfcom-mail-dialog .bf-mail-customer-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:6px 0}
+#bf-nfcom-mail-dialog .bf-mail-recipient-options .btn-link{padding:0;font-size:13px}
+#bf-nfcom-mail-dialog .bf-mail-hint{margin:6px 0}
+#bf-nfcom-mail-dialog #bf-mail-status:empty,#bf-nfcom-mail-dialog .bf-mail-recipient small:empty{display:none}
+#bf-nfcom-mail-dialog #bf-mail-status{margin:10px 0 0;font-size:13px}
+@media(max-width:600px){#bf-nfcom-mail-dialog .bf-mail-content{padding:12px}}
