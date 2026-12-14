@@ -8,13 +8,16 @@ header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: n
 function bf_mail_reply($status,$data) { http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit; }
 try {
     $operator=$_SESSION['MKA_Usuario'] ?? $_SESSION['MM_Usuario'] ?? '';
-    $perm=function($name) use($operator) { return $operator !== '' && is_callable(array('MKAC_PERMISSAO','FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU')) && MKAC_PERMISSAO::FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU($operator,$name); };
+    $perm=function($name) use($operator) { return bf_nfcom_native_permission($operator,$name); };
     if (!$perm('perm_mensagem') && !$perm('perm_config')) bf_mail_reply(403,array('error'=>'Seu usuario nao possui permissao nativa.'));
     if (!$LOADMYSQL->set_charset('utf8mb4')) throw new RuntimeException('Conexao de dados indisponivel.');
     if (empty($_SESSION['bf_nfcom_mail_csrf'])) $_SESSION['bf_nfcom_mail_csrf']=bin2hex(random_bytes(32));
     if($_SERVER['REQUEST_METHOD']==='GET' && ($_GET['scope'] ?? '')==='smtp_configuration'){
         if(!$perm('perm_config'))bf_mail_reply(403,array('error'=>'Permissao de configuracao necessaria.'));
         bf_mail_reply(200,array('csrf'=>$_SESSION['bf_nfcom_mail_csrf']));
+    }
+    if($_SERVER['REQUEST_METHOD']==='GET' && ($_GET['scope'] ?? '')==='template_configuration'){
+        bf_mail_reply(200,array('csrf'=>$_SESSION['bf_nfcom_mail_csrf'],'logo_available'=>bf_nfcom_mail_logo()!==null,'template'=>bf_nfcom_mail_template(),'defaults'=>bf_nfcom_mail_defaults(),'can_configure'=>(bool)$perm('perm_config')));
     }
     if ($_SERVER['REQUEST_METHOD']==='GET') {
         $sender=bf_nfcom_mail_sender();$testId=bin2hex(random_bytes(24));

@@ -26,3 +26,7 @@ PHP 7.3/8.0, modelo clássico por padrão, seleção/backups em fixture isolada,
 ## Prévia antes de salvar
 
 Em Configurações da NFCom, selecione um modelo e clique em **Pré-visualizar modelo**. Informe opcionalmente o número de uma NFCom concluída; em branco, a última concluída será utilizada. O PDF abre em outra aba, respeitando sessão e permissão de configuração, sem salvar a seleção, enviar e-mail ou alterar o XML.
+
+## Compatibilidade entre instalações — 2.0.4
+
+O botão **Modelo DANFE-COM** abre a página autenticada do addon `nfcom_print_settings.php`, evitando depender da rota de configuração nativa de cada versão. A consulta de opções e permissões identifica os métodos públicos nativos pela assinatura, sem nomes ofuscados fixos. Interfaces ausentes ou ambíguas são recusadas. A autorização continua vinculada ao operador da sessão administrativa nativa.

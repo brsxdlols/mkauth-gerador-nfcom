@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/nfcom_document_service.php';
+require_once __DIR__.'/nfcom_native_api.php';
 function bf_nfcom_mail_dir() { return defined('BF_NFCOM_MAIL_TEST_DIR') && PHP_SAPI === 'cli' ? BF_NFCOM_MAIL_TEST_DIR : '/var/lib/mkauth-nfcom-mail'; }
 function bf_nfcom_mail_defaults() {
     return array('subject'=>'NFCom {numero} - {nome_provedor}', 'body'=>"Ol\u{00e1}, {nome_cliente}!\n\nSegue {documentos} da NFCom {numero}, gerado a partir do XML autorizado.\nCompet\u{00ea}ncia fiscal: {competencia}. Valor total: {valor_total}.\n\nAtenciosamente,\n{nome_provedor}", 'include_logo'=>true);
@@ -40,8 +41,7 @@ function bf_nfcom_mail_save_template($template) {
     return $value;
 }
 function bf_nfcom_mail_option($name) {
-    if (!is_callable(array('MKAC_OPCAO','FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU'))) throw new RuntimeException('Interface de configuracao nativa incompativel.');
-    return (string)MKAC_OPCAO::FKTMUKMKMMHMMMAKTAMMUAMKHKAAMKMKU($name);
+    return bf_nfcom_native_option($name);
 }
 function bf_nfcom_mail_sender() {
     $from = trim(bf_nfcom_mail_option('end_email'));
@@ -113,6 +113,7 @@ function bf_nfcom_mail_client_value($value) {
     if($value==='mutt')return 'Mutt';
     if($value==='php')return 'PHPMailer';
     if($value==='desativado')throw new RuntimeException('Envio de e-mail desativado no MK-Auth.');
+    if($value==='sendemail')throw new RuntimeException('O sistema esta selecionado para SendEmail. Para enviar e testar pelo addon, selecione Mutt ou PHPMailer em Opcoes > E-mail > Servidor e grave.');
     throw new RuntimeException('Cliente de e-mail nativo nao suportado: selecione Mutt ou PHPMailer.');
 }
 function bf_nfcom_mail_client(){return bf_nfcom_mail_client_value(bf_nfcom_mail_option('client_smtp'));}

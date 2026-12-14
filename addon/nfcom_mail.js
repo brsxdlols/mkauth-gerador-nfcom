@@ -15,14 +15,14 @@
   }
 
   const status = (text, error = false) => { const el = byId('bf-mail-status'); el.textContent = text; el.className = error ? 'bf-mail-error' : ''; };
-  async function request(data) {
-    const response = await fetch('nfcom_mail_api.php', data ? { method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...data,csrf:boot.csrf}) } : {credentials:'same-origin',cache:'no-store'});
+  async function request(data,scope) {
+    const response = await fetch('nfcom_mail_api.php'+(scope?'?scope='+encodeURIComponent(scope):''), data ? { method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...data,csrf:boot.csrf}) } : {credentials:'same-origin',cache:'no-store'});
     let value;
     try { value = await response.json(); } catch { throw new Error('Sessão expirada ou resposta indisponível. Entre novamente no painel.'); }
     if (!response.ok) { const e = new Error(value.error || value.result?.error || 'Não foi possível concluir.'); e.result = value.result; throw e; }
     return value;
   }
-  async function bootstrap() { boot = await request(); return boot; }
+  async function bootstrap(scope) { boot = await request(null,scope); return boot; }
   function currentTemplate() { return {subject:byId('bf-mail-subject-template').value,body:byId('bf-mail-body-template').value,include_logo:!!boot.template.include_logo}; }
   function invalidate() { revision++; byId('bf-mail-submit').disabled=true; status('Alterações pendentes. Atualize a prévia para enviar.'); }
   function showPreview(entry) {
@@ -124,8 +124,8 @@
   byId('bf-mail-subject-template').addEventListener('input',invalidate);byId('bf-mail-body-template').addEventListener('input',invalidate);
   modal.addEventListener('close',()=>{revision++;byId('bf-mail-refresh').disabled=false;});
   async function openConfig() {
-    config.showModal();byId('bf-template-status').textContent='Carregando...';
-    try { await bootstrap();byId('bf-template-subject').value=boot.template.subject;byId('bf-template-body').value=boot.template.body;byId('bf-template-logo').checked=!!boot.template.include_logo;byId('bf-template-logo-info').textContent=boot.logo_available?'Logo do MK-Auth disponivel para inclusao na mensagem.':'Logo nao localizada no MK-Auth. Cadastre a logo ou desative sua inclusao.';byId('bf-template-save').disabled=!boot.can_configure;byId('bf-template-status').textContent=boot.can_configure?'':'Seu usuário pode consultar, mas não alterar esta configuração.'; } catch(e) { byId('bf-template-status').textContent=e.message; }
+    config.showModal();byId('bf-template-save').disabled=true;byId('bf-template-defaults').disabled=true;byId('bf-template-status').textContent='Carregando...';
+    try { await bootstrap('template_configuration');byId('bf-template-defaults').disabled=false;byId('bf-template-subject').value=boot.template.subject;byId('bf-template-body').value=boot.template.body;byId('bf-template-logo').checked=!!boot.template.include_logo;byId('bf-template-logo-info').textContent=boot.logo_available?'Logo do MK-Auth disponivel para inclusao na mensagem.':'Logo nao localizada no MK-Auth. Cadastre a logo ou desative sua inclusao.';byId('bf-template-save').disabled=!boot.can_configure;byId('bf-template-status').textContent=boot.can_configure?'':'Seu usuário pode consultar, mas não alterar esta configuração.'; } catch(e) { byId('bf-template-status').textContent=e.message; }
   }
   byId('bf-template-close').addEventListener('click',()=>config.close());
   byId('bf-template-defaults').addEventListener('click',()=>{if(boot){byId('bf-template-subject').value=boot.defaults.subject;byId('bf-template-body').value=boot.defaults.body;byId('bf-template-logo').checked=!!boot.defaults.include_logo;}});

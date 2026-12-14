@@ -1,5 +1,5 @@
 (() => {
-'use strict';if(!/\/conf_nfcom\.hhvm$/.test(location.pathname))return;
+'use strict';if(!/\/(conf_nfcom\.hhvm|nfcom_print_settings\.php)$/.test(location.pathname))return;
 const start=async()=>{
  if(document.getElementById('bf-nfcom-print-settings'))return;
  const section=document.createElement('section');section.id='bf-nfcom-print-settings';section.style.cssText='scroll-margin-top:80px;margin:24px 0;padding:20px 0;border-top:1px solid #bdcdd9;font:15px Arial;line-height:1.5;color:#243247';
@@ -17,7 +17,8 @@ const start=async()=>{
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;flex-wrap:wrap';actions.append(preview,button);
  const result=document.createElement('p');result.setAttribute('role','status');section.append(title,info,label,select,help,numberLabel,number,previewHelp,actions,result);
  const form=document.querySelector('form[action*="executar_nfcom"]')||document.querySelector('form');
- if(form){const row=document.createElement('div');row.className='field is-horizontal';const spacer=document.createElement('div');spacer.className='field-label';const body=document.createElement('div');body.className='field-body';body.style.minWidth='0';body.append(section);row.append(spacer,body);form.append(row);}else document.body.append(section);
+ const mount=document.getElementById('bf-nfcom-print-mount');
+ if(mount){mount.append(section);}else if(form){const row=document.createElement('div');row.className='field is-horizontal';const spacer=document.createElement('div');spacer.className='field-label';const body=document.createElement('div');body.className='field-body';body.style.minWidth='0';body.append(section);row.append(spacer,body);form.append(row);}else document.body.append(section);
  if(location.hash==='#bf-nfcom-print-settings')section.scrollIntoView({block:'start'});
  const api='/admin/addons/gerador_nf_dici/nfcom_print_config_api.php';let state=null;select.disabled=true;button.disabled=true;preview.disabled=true;result.textContent='Carregando modelo...';
  async function request(data){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||'Falha ao configurar o modelo.');return value;}
