@@ -49,7 +49,7 @@ async function waitForMailJob(job,api){
  }
  throw Error('Processamento ainda sem confirmação. Confira o e-mail antes de repetir o envio.');
 }
-async function request(data){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||value.result?.error||'Falha ao testar o SMTP.');if(value.queued){result.textContent='Aguardando processamento de e-mail (pode levar cerca de um minuto)...';return waitForMailJob(value,api);}return value;}
+async function request(data,onProgress){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||value.result?.error||'Falha ao testar o SMTP.');if(value.queued){const message='Aguardando processamento de e-mail (pode levar cerca de um minuto)...';if(onProgress)onProgress(message);else result.textContent=message;return waitForMailJob(value,api);}return value;}
 const saveDialog=document.createElement('dialog');saveDialog.id='bf-smtp-save-modal';saveDialog.style.cssText='box-sizing:border-box;width:560px;max-width:94vw;max-height:85vh;overflow:auto;border:1px solid #d7e0eb;border-radius:12px;padding:22px;color:#243247;background:#fff;font:16px Arial,sans-serif';
 const saveTitle=document.createElement('h3');saveTitle.textContent='Validar servidor de saída';saveTitle.style.marginTop='0';
 const saveStatus=document.createElement('p');saveStatus.setAttribute('role','status');saveStatus.style.cssText='line-height:1.5;overflow-wrap:anywhere';
@@ -57,22 +57,23 @@ const steps=document.createElement('ul');steps.style.cssText='padding-left:20px;
 const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.style.cssText='padding:10px 20px;border:0;border-radius:6px;background:#168de2;color:white;font-size:16px';close.addEventListener('click',()=>saveDialog.close());
 saveDialog.append(saveTitle,saveStatus,steps,close);document.body.append(saveDialog);
 let saving=false;saveDialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+function showSavedStatus(message,color){saveStatus.textContent=message;saveStatus.style.color=color;result.textContent=message;result.style.color=color;}
 if(form && /\/executar_email\.hhvm$/.test(new URL(form.action,location.href).pathname))form.addEventListener('submit',async event=>{
   event.preventDefault();if(saving)return;if(!form.reportValidity())return;
   const payload=new FormData(form);if(event.submitter?.name)payload.set(event.submitter.name,event.submitter.value);else payload.set('btn_gravar','Gravar');
   const expected={};for(const key of ['client_smtp','realname','end_email','servidor_email','usuario_email','porta_email'])expected[key]=String(payload.get(key)||'');expected.tls_email=payload.get('tls_email')==='yes'?'yes':'no';
   const controls=Array.from(form.querySelectorAll('input,select,textarea,button')).filter(el=>!el.disabled);
-  saving=true;controls.forEach(el=>el.disabled=true);close.disabled=true;steps.replaceChildren();saveStatus.style.color='#243247';saveStatus.textContent='Salvando a configuração no MK-Auth...';saveDialog.showModal();
+  saving=true;controls.forEach(el=>el.disabled=true);close.disabled=true;steps.replaceChildren();showSavedStatus('Salvando a configuração no MK-Auth...','#243247');saveDialog.showModal();
   try{
     if(!crypto.subtle)throw Error('A validação automática exige acesso HTTPS ao painel.');
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(payload.get('senha_email')||'')));expected.password_hash=Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');
     const saved=await fetch(form.action,{method:'POST',credentials:'same-origin',body:payload});if(!saved.ok)throw Error('O MK-Auth não confirmou o salvamento. HTTP '+saved.status+'.');await saved.text();
-    saveStatus.textContent='Conferindo os dados salvos e validando conexão, TLS e autenticação...';
+    showSavedStatus('Conferindo os dados salvos e validando conexão, TLS e autenticação...','#243247');
     const response=await fetch(api+'?scope=smtp_configuration',{credentials:'same-origin',cache:'no-store'});let token;try{token=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(token.error||'Não foi possível validar a configuração.');
-    const value=await request({action:'probe_smtp',csrf:token.csrf,expected});
+    const value=await request({action:'probe_smtp',csrf:token.csrf,expected},message=>showSavedStatus(message,'#243247'));
     for(const step of value.result.stages){const item=document.createElement('li');item.textContent=(step.ok?'✓ ':'✗ ')+step.message;steps.append(item);}
-    saveStatus.textContent=value.result.message+(value.result.transport?' Perfil utilizado: '+value.result.transport+'.':'');saveStatus.style.color=value.result.ok?'#137333':(value.result.disabled?'#465b73':'#b42318');
-  }catch(e){saveStatus.textContent=e.message;saveStatus.style.color='#b42318';}
+    showSavedStatus(value.result.message+(value.result.transport?' Perfil utilizado: '+value.result.transport+'.':''),value.result.ok?'#137333':(value.result.disabled?'#465b73':'#b42318'));
+  }catch(e){showSavedStatus(e.message,'#b42318');}
   finally{saving=false;controls.forEach(el=>el.disabled=false);close.disabled=false;}
 });
 button.addEventListener('click',async()=>{
