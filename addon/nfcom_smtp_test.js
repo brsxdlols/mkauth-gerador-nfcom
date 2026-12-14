@@ -39,7 +39,17 @@ const form=client?.closest('form') || document.querySelector('form');
 if(form){const row=document.createElement('div');row.className='field is-horizontal';row.style.marginTop='24px';const spacer=document.createElement('div');spacer.className='field-label';spacer.setAttribute('aria-hidden','true');const body=document.createElement('div');body.className='field-body';body.style.minWidth='0';body.append(box);row.append(spacer,body);form.append(row);}else document.body.append(box);
 const testForm=document.createElement('form');testForm.id='bf-smtp-test-only';document.body.append(testForm);
 const api='/admin/addons/gerador_nf_dici/nfcom_mail_api.php';
-async function request(data){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||value.result?.error||'Falha ao testar o SMTP.');return value;}
+async function waitForMailJob(job,api){
+ for(let attempt=0;attempt<150;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  const response=await fetch(api+'?scope=job&id='+encodeURIComponent(job.job_id),{credentials:'same-origin',cache:'no-store'});
+  let value;try{value=await response.json();}catch{throw Error('Sessão expirada ao consultar o envio. Confira o e-mail antes de repetir.');}
+  if(!response.ok)throw Error(value.error||'Não foi possível consultar o envio.');
+  if(value.ready){if(!value.ok)throw Error(value.response?.error||value.response?.result?.error||'Falha no processamento de e-mail.');return value.response;}
+ }
+ throw Error('Processamento ainda sem confirmação. Confira o e-mail antes de repetir o envio.');
+}
+async function request(data){const response=await fetch(api,data?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{credentials:'same-origin',cache:'no-store'});let value;try{value=await response.json();}catch{throw Error('Sessão expirada. Entre novamente no painel.');}if(!response.ok)throw Error(value.error||value.result?.error||'Falha ao testar o SMTP.');if(value.queued){result.textContent='Aguardando processamento de e-mail (pode levar cerca de um minuto)...';return waitForMailJob(value,api);}return value;}
 const saveDialog=document.createElement('dialog');saveDialog.id='bf-smtp-save-modal';saveDialog.style.cssText='box-sizing:border-box;width:560px;max-width:94vw;max-height:85vh;overflow:auto;border:1px solid #d7e0eb;border-radius:12px;padding:22px;color:#243247;background:#fff;font:16px Arial,sans-serif';
 const saveTitle=document.createElement('h3');saveTitle.textContent='Validar servidor de saída';saveTitle.style.marginTop='0';
 const saveStatus=document.createElement('p');saveStatus.setAttribute('role','status');saveStatus.style.cssText='line-height:1.5;overflow-wrap:anywhere';

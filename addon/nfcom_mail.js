@@ -15,11 +15,22 @@
   }
 
   const status = (text, error = false) => { const el = byId('bf-mail-status'); el.textContent = text; el.className = error ? 'bf-mail-error' : ''; };
+async function waitForMailJob(job,api){
+ for(let attempt=0;attempt<150;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  const response=await fetch(api+'?scope=job&id='+encodeURIComponent(job.job_id),{credentials:'same-origin',cache:'no-store'});
+  let value;try{value=await response.json();}catch{throw Error('Sessão expirada ao consultar o envio. Confira o e-mail antes de repetir.');}
+  if(!response.ok)throw Error(value.error||'Não foi possível consultar o envio.');
+  if(value.ready){if(!value.ok)throw Error(value.response?.error||value.response?.result?.error||'Falha no processamento de e-mail.');return value.response;}
+ }
+ throw Error('Processamento ainda sem confirmação. Confira o e-mail antes de repetir o envio.');
+}
   async function request(data,scope) {
     const response = await fetch('nfcom_mail_api.php'+(scope?'?scope='+encodeURIComponent(scope):''), data ? { method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...data,csrf:boot.csrf}) } : {credentials:'same-origin',cache:'no-store'});
     let value;
     try { value = await response.json(); } catch { throw new Error('Sessão expirada ou resposta indisponível. Entre novamente no painel.'); }
     if (!response.ok) { const e = new Error(value.error || value.result?.error || 'Não foi possível concluir.'); e.result = value.result; throw e; }
+    if(value.queued){const el=byId('bf-nfcom-test-dialog').open?byId('bf-test-status'):byId('bf-mail-status');el.textContent='Aguardando processamento de e-mail (pode levar cerca de um minuto)...';return waitForMailJob(value,'nfcom_mail_api.php');}
     return value;
   }
   async function bootstrap(scope) { boot = await request(null,scope); return boot; }

@@ -40,6 +40,9 @@ restore_backup() {
     [ "$backup" = latest ] && backup="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
     [ -n "$backup" ] && [ -d "$backup" ] || die "Backup nÃ£o encontrado: $1"
     say "Restaurando $backup"
+    if [ -f "$backup/mail-runtime/restore-runtime.py" ]; then
+        python3 "$backup/mail-runtime/restore-runtime.py" --rollback "$backup"
+    fi
     [ -d "$backup/addon" ] && { rm -rf "$MK_ROOT/$ADDON_REL"; cp -a "$backup/addon" "$MK_ROOT/$ADDON_REL"; }
     [ -d "$backup/layout" ] && { rm -rf "$MK_ROOT/$LAYOUT_REL"; cp -a "$backup/layout" "$MK_ROOT/$LAYOUT_REL"; }
     if [ -d "$backup/rel_trafego" ]; then
@@ -119,7 +122,7 @@ if [ -f "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" ]; then
     say "Patch BF NFCOM XML FIX existente preservado no fluxo nativo. Novo fluxo XML independente."
     printf '%s\n' 'BF-NFCOM-XML-FIX-preserved' > "$backup/emergency-patch-preserved"
 fi
-for required in nfcom_native_api.php nfcom_print_settings.php print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css nfcom_smtp_test.js nfcom_smtp_probe.php nfcom_print_config.php nfcom_print_config_api.php nfcom_print_config.js nfcom_moc_render.php print/moc.css print/nota.html print/topo.html; do
+for required in nfcom_mail_queue.php nfcom_mail_worker.php nfcom_native_api.php nfcom_print_settings.php print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css nfcom_smtp_test.js nfcom_smtp_probe.php nfcom_print_config.php nfcom_print_config_api.php nfcom_print_config.js nfcom_moc_render.php print/moc.css print/nota.html print/topo.html; do
     [ -s "$stage_addon/$required" ] || die "Impressao XML incompleta: $required"
 done
 for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do
@@ -172,8 +175,8 @@ awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
     printf '\n%s\n' "$BEGIN_MARKER"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/gerador_nf_dici/index.hhvm\", \"ptext\": \"NFCOM / Gerador NF DICI\"}');"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/rel_trafego/\", \"ptext\": \"Relatorio de Trafego\"}');"
-    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=2.0.4'; document.head.appendChild(bfSmtpScript); }"
-    printf '%s\n' "if (/\\/conf_nfcom\\.hhvm$/.test(location.pathname)) { var bfPrintScript=document.createElement('script'); bfPrintScript.src='/admin/addons/gerador_nf_dici/nfcom_print_config.js?v=2.0.4'; document.head.appendChild(bfPrintScript); }"
+    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=2.1.0'; document.head.appendChild(bfSmtpScript); }"
+    printf '%s\n' "if (/\\/conf_nfcom\\.hhvm$/.test(location.pathname)) { var bfPrintScript=document.createElement('script'); bfPrintScript.src='/admin/addons/gerador_nf_dici/nfcom_print_config.js?v=2.1.0'; document.head.appendChild(bfPrintScript); }"
     printf '%s\n' "$END_MARKER"
 } > "$tmp/addon.js.new"
 cp "$tmp/addon.js.new" "$menu"
@@ -183,6 +186,9 @@ chown root:root "$menu"
 find "$MK_ROOT/$ADDON_REL" -type f \( -name '*.php' -o -name '*.hhvm' \) -exec php -l {} \; >/dev/null
 count="$(grep -cF "$BEGIN_MARKER" "$menu")"
 [ "$count" -eq 1 ] || die "Registro de menu invÃ¡lido; use --rollback $backup"
+if [ "$MK_ROOT" = /opt/mk-auth ]; then
+    python3 "$src/scripts/install-mail-runtime.py" "$backup"
+fi
 printf '%s\n' "$version" > "$MK_ROOT/$ADDON_REL/.installed-version"
 
 say "InstalaÃ§Ã£o $version concluÃ­da."

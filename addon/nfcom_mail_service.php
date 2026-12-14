@@ -194,7 +194,8 @@ function bf_nfcom_mail_deliver($link, $plan, $id, $operator) {
     if (!is_dir($dir . '/receipts') || !is_writable($dir . '/receipts')) throw new RuntimeException('Registro de envio indisponivel. Atualize o instalador.');
     $receipt = $dir . '/receipts/' . $id . '.json';
     $lock = fopen($dir . '/receipts/' . $id . '.lock','c');
-    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new RuntimeException('Este envio ja esta em processamento.');
+    if (!$lock) throw new RuntimeException('Sem acesso de escrita ao controle de envio. Atualize o instalador.');
+    if (!flock($lock, LOCK_EX | LOCK_NB)) {fclose($lock);throw new RuntimeException('Este envio ja esta em processamento.');}
     $work = null; $state = null;
     try {
         if (is_file($receipt)) return json_decode(file_get_contents($receipt), true);
@@ -233,7 +234,8 @@ function bf_nfcom_mail_send_test($recipient,$sender,$id,$operator,$includeLogo=f
     $dir=bf_nfcom_mail_dir() . '/receipts';
     if (!is_dir($dir) || !is_writable($dir)) throw new RuntimeException('Registro de envio indisponivel. Atualize o instalador.');
     $receipt=$dir . '/' . $id . '.json';$lock=fopen($dir . '/' . $id . '.lock','c');
-    if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) throw new RuntimeException('Teste ja esta em andamento.');
+    if (!$lock) throw new RuntimeException('Sem acesso de escrita ao controle do teste. Atualize o instalador ou revise a protecao do servidor.');
+    if (!flock($lock,LOCK_EX|LOCK_NB)) {fclose($lock);throw new RuntimeException('Teste ja esta em andamento.');}
     try {
         if (is_file($receipt)) return json_decode(file_get_contents($receipt),true);
         if ($sender !== bf_nfcom_mail_sender()) throw new RuntimeException('Remetente mudou. Reabra o teste para conferir.');

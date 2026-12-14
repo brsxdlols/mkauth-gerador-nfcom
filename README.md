@@ -120,3 +120,7 @@ Impressão e download PDF no servidor a partir do XML autorizado, com dados hist
 ## Envio de NFCom — 1.4.0
 
 Botao **Enviar** com modal, remetente do sistema, destinatario editavel, escolha PDF/XML, previa e modelo com variaveis. Configuracao preservada fora do addon, credenciais oficiais e protecao contra duplicidade. Veja [configuracao e permissoes](docs/envio-nfcom.md).
+
+## E-mail em segundo plano — 2.1.0
+
+Testes SMTP, sondagem ao gravar e envio de documentos podem usar fila privada, processada por cron como `www-data`. A tela acompanha o resultado; o primeiro processamento pode levar cerca de um minuto. O instalador cria backup e rollback do cron e de inclusões locais AppArmor limitadas ao armazenamento privado; as regras de rede do PHP web permanecem intactas. Senhas SMTP não são gravadas na fila. Solicitações repetidas mantêm o identificador e não geram reenvio automático.
