@@ -14,11 +14,11 @@ END_MARKER="// END mkauth-gerador-nfcom (managed)"
 
 say() { printf '%s\n' "[mkauth-gerador-nfcom] $*"; }
 die() { say "ERRO: $*" >&2; exit 1; }
-need() { command -v "$1" >/dev/null 2>&1 || die "Comando obrigatÃ³rio ausente: $1"; }
+need() { command -v "$1" >/dev/null 2>&1 || die "Comando obrigatório ausente: $1"; }
 
 [ "$(id -u)" -eq 0 ] || die "Execute como root."
-[ -d "$MK_ROOT/admin/addons" ] || die "MK-Auth nÃ£o encontrado em $MK_ROOT."
-[ -r "$MK_ROOT/include/conexao.php" ] || die "ConexÃ£o padrÃ£o do MK-Auth nÃ£o encontrada."
+[ -d "$MK_ROOT/admin/addons" ] || die "MK-Auth não encontrado em $MK_ROOT."
+[ -r "$MK_ROOT/include/conexao.php" ] || die "Conexão padrão do MK-Auth não encontrada."
 need tar
 need php
 [ -r "$MK_ROOT/admin/sessao_admin.hhvm" ] || die "Controle administrativo nativo incompativel; revisao necessaria."
@@ -38,7 +38,7 @@ download() {
 restore_backup() {
     backup="$1"
     [ "$backup" = latest ] && backup="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
-    [ -n "$backup" ] && [ -d "$backup" ] || die "Backup nÃ£o encontrado: $1"
+    [ -n "$backup" ] && [ -d "$backup" ] || die "Backup não encontrado: $1"
     say "Restaurando $backup"
     if [ -f "$backup/mail-runtime/restore-runtime.py" ]; then
         python3 "$backup/mail-runtime/restore-runtime.py" --rollback "$backup"
@@ -61,7 +61,7 @@ restore_backup() {
     elif [ -f "$backup/print-layout.absent" ]; then
         rm -f "$MAIL_ROOT/print-layout.json"
     fi
-    say "Rollback concluÃ­do."
+    say "Rollback concluído."
     exit 0
 }
 
@@ -74,14 +74,14 @@ tmp="$(mktemp -d /tmp/mkauth-gerador-nfcom.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 archive="$tmp/source.tar.gz"
 url="https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
-say "Baixando a versÃ£o mais recente da branch $BRANCH..."
+say "Baixando a versão mais recente da branch $BRANCH..."
 download "$url" "$archive"
 tar -xzf "$archive" -C "$tmp"
 src="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'mkauth-gerador-nfcom-*' | head -n 1)"
 [ -d "$src/addon" ] && [ -d "$src/layout/modelo01" ] || die "Pacote incompleto."
 
 version="$(tr -d '\r\n' < "$src/VERSION")"
-say "Validando versÃ£o $version com PHP $(php -r 'echo PHP_VERSION;')..."
+say "Validando versão $version com PHP $(php -r 'echo PHP_VERSION;')..."
 find "$src/addon" -type f \( -name '*.php' -o -name '*.hhvm' \) -exec php -l {} \; >/dev/null
 [ -s "$src/layout/modelo01/nota.html" ] || die "layout/nota.html ausente."
 [ -s "$src/layout/modelo01/topo.html" ] || die "layout/topo.html ausente."
@@ -129,7 +129,7 @@ for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do
     [ -x "$binary" ] || say "AVISO: $binary ausente; impressao/download XML informara indisponibilidade."
 done
 
-# addons.class.php Ã© reservado e pode ser recriado pelo prÃ³prio MK-Auth.
+# addons.class.php é reservado e pode ser recriado pelo próprio MK-Auth.
 rm -f "$stage_addon/addons.class.php"
 if [ -e "$MK_ROOT/include/addons.inc.hhvm" ]; then
     ln -s "$MK_ROOT/include/addons.inc.hhvm" "$stage_addon/addons.class.php"
@@ -185,13 +185,13 @@ chown root:root "$menu"
 
 find "$MK_ROOT/$ADDON_REL" -type f \( -name '*.php' -o -name '*.hhvm' \) -exec php -l {} \; >/dev/null
 count="$(grep -cF "$BEGIN_MARKER" "$menu")"
-[ "$count" -eq 1 ] || die "Registro de menu invÃ¡lido; use --rollback $backup"
+[ "$count" -eq 1 ] || die "Registro de menu inválido; use --rollback $backup"
 if [ "$MK_ROOT" = /opt/mk-auth ]; then
     python3 "$src/scripts/install-mail-runtime.py" "$backup"
 fi
 printf '%s\n' "$version" > "$MK_ROOT/$ADDON_REL/.installed-version"
 
-say "InstalaÃ§Ã£o $version concluÃ­da."
+say "Instalação $version concluída."
 say "Addon: $MK_ROOT/$ADDON_REL"
 say "Layout nativo preservado: $MK_ROOT/$LAYOUT_REL"
 say "DANFE-COM XML e PDF: $MK_ROOT/$ADDON_REL/print_xml.php"
