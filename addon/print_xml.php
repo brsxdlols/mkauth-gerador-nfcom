@@ -21,10 +21,11 @@ try {
     $work = bf_nfcom_workdir();
     $records = array();
     foreach ($ids as $id) $records[] = bf_nfcom_bundle($LOADMYSQL, $id)['record'];
-    if (($_POST['download'] ?? '') === '1') {
+    if (($_POST['download'] ?? '') === '1' || ($_POST['print'] ?? '') === '1') {
         $output = bf_nfcom_pdf_file($records, $work);
         header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="DANFE-COM-' . (count($records) === 1 ? $records[0]['NUMERO'] : 'lote') . '.pdf"');
+        $disposition = (($_POST['download'] ?? '') === '1') ? 'attachment' : 'inline';
+        header('Content-Disposition: ' . $disposition . '; filename="DANFE-COM-' . (count($records) === 1 ? $records[0]['NUMERO'] : 'lote') . '.pdf"');
         readfile($output);
     } else {
         $html = bf_nfcom_html($records, $work);

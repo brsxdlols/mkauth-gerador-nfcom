@@ -21,7 +21,7 @@ try{
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         $bundle=bf_nfcom_bundle($LOADMYSQL,$row['uuid_nfcom']);$work=bf_nfcom_workdir();
         try{
-            if(($data['view'] ?? '')==='html'){
+            if(($data['view'] ?? '')==='html' && ($data['print'] ?? '')!=='1'){
                 header('Content-Type: text/html; charset=UTF-8');header('X-Frame-Options: SAMEORIGIN');
                 echo bf_nfcom_document_view(bf_nfcom_html(array($bundle['record']),$work,$layout),($data['embedded'] ?? '')==='1',($data['print'] ?? '')==='1');
             }else{

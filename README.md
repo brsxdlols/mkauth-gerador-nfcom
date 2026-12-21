@@ -1,5 +1,9 @@
 # MK-Auth — Gerador NFCOM / NF DICI
 
+## Impressão com paginação do PDF — 2.2.2
+
+O botão Imprimir abre o mesmo PDF paginado pelo servidor, em vez do HTML. Use a impressão do visualizador de PDF para manter a paginação no celular. Notas curtas podem ocupar uma página A4, incluindo a cobrança; notas maiores mantêm as páginas necessárias sem cortar dados ou reduzir códigos de leitura.
+
 ## Correção móvel — 2.2.1
 
 A prévia ajusta a escala da nota à largura e altura disponíveis no celular. Imprimir abre somente o DANFE-COM em uma aba própria; a chamada de impressão ocorre nessa página, evitando que navegadores móveis imprimam a listagem do addon ao receber uma chamada de um iframe. O PDF enviado ao cliente continua identificado como DANFE-COM, com os dados do XML autorizado.
