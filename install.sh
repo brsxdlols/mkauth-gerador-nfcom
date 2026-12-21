@@ -125,7 +125,7 @@ if [ -f "$MK_ROOT/$ADDON_REL/bf-nfcom-xml-fix.js" ]; then
     say "Patch BF NFCOM XML FIX existente preservado no fluxo nativo. Novo fluxo XML independente."
     printf '%s\n' 'BF-NFCOM-XML-FIX-preserved' > "$backup/emergency-patch-preserved"
 fi
-for required in nav/navbar.php nfcom_workspace.css nfcom_workspace.js nfcom_document_view.php print/document-view.css nfcom_mail_queue.php nfcom_mail_worker.php nfcom_native_api.php nfcom_print_settings.php print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css nfcom_smtp_test.js nfcom_smtp_probe.php nfcom_print_config.php nfcom_print_config_api.php nfcom_print_config.js nfcom_moc_render.php print/moc.css print/nota.html print/topo.html; do
+for required in nav/navbar.php nfcom_workspace.css nfcom_workspace.js nfcom_document_view.php nfcom_document_view.js print/document-view.css nfcom_mail_queue.php nfcom_mail_worker.php nfcom_native_api.php nfcom_print_settings.php print_xml.php nfcom_xml_render.php nfcom_document_service.php nfcom_pagination.php nfcom_mail_api.php nfcom_mail_service.php nfcom_mail_ui.php nfcom_mail.js nfcom_mail.css nfcom_smtp_test.js nfcom_smtp_probe.php nfcom_print_config.php nfcom_print_config_api.php nfcom_print_config.js nfcom_moc_render.php print/moc.css print/nota.html print/topo.html; do
     [ -s "$stage_addon/$required" ] || die "Impressao XML incompleta: $required"
 done
 for binary in /usr/bin/qrencode /usr/bin/wkhtmltopdf /usr/bin/timeout; do
@@ -178,8 +178,8 @@ awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
     printf '\n%s\n' "$BEGIN_MARKER"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/gerador_nf_dici/index.hhvm\", \"ptext\": \"NFCOM / Gerador NF DICI\"}');"
     printf '%s\n' "add_menu.provedor('{\"plink\": \"' + minha_url + 'addons/rel_trafego/\", \"ptext\": \"Relatorio de Trafego\"}');"
-    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=2.2.0'; document.head.appendChild(bfSmtpScript); }"
-    printf '%s\n' "if (/\\/conf_nfcom\\.hhvm$/.test(location.pathname)) { var bfPrintScript=document.createElement('script'); bfPrintScript.src='/admin/addons/gerador_nf_dici/nfcom_print_config.js?v=2.2.0'; document.head.appendChild(bfPrintScript); }"
+    printf '%s\n' "if (/\\/conf_email_serv\\.hhvm$/.test(location.pathname)) { var bfSmtpScript=document.createElement('script'); bfSmtpScript.src='/admin/addons/gerador_nf_dici/nfcom_smtp_test.js?v=2.2.1'; document.head.appendChild(bfSmtpScript); }"
+    printf '%s\n' "if (/\\/conf_nfcom\\.hhvm$/.test(location.pathname)) { var bfPrintScript=document.createElement('script'); bfPrintScript.src='/admin/addons/gerador_nf_dici/nfcom_print_config.js?v=2.2.1'; document.head.appendChild(bfPrintScript); }"
     printf '%s\n' "$END_MARKER"
 } > "$tmp/addon.js.new"
 cp "$tmp/addon.js.new" "$menu"

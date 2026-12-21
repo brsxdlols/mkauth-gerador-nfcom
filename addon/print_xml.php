@@ -29,7 +29,7 @@ try {
     } else {
         $html = bf_nfcom_html($records, $work);
         header('Content-Type: text/html; charset=UTF-8');
-        echo bf_nfcom_document_view($html,($_POST['embedded'] ?? '')==='1');
+        echo bf_nfcom_document_view($html,($_POST['embedded'] ?? '')==='1',($_POST['print'] ?? '')==='1');
     }
 } catch (Throwable $e) {
     http_response_code(422);

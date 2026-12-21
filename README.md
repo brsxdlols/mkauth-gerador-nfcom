@@ -1,5 +1,9 @@
 # MK-Auth — Gerador NFCOM / NF DICI
 
+## Correção móvel — 2.2.1
+
+A prévia ajusta a escala da nota à largura e altura disponíveis no celular. Imprimir abre somente o DANFE-COM em uma aba própria; a chamada de impressão ocorre nessa página, evitando que navegadores móveis imprimam a listagem do addon ao receber uma chamada de um iframe. O PDF enviado ao cliente continua identificado como DANFE-COM, com os dados do XML autorizado.
+
 ## Interface VPSCloud — 2.2.0
 
 - Navegação e tabelas padronizadas nas etapas de NFCom, DICI e PPP, com ações agrupadas e adaptação para celular.

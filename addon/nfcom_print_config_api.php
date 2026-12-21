@@ -23,7 +23,7 @@ try{
         try{
             if(($data['view'] ?? '')==='html'){
                 header('Content-Type: text/html; charset=UTF-8');header('X-Frame-Options: SAMEORIGIN');
-                echo bf_nfcom_document_view(bf_nfcom_html(array($bundle['record']),$work,$layout),($data['embedded'] ?? '')==='1');
+                echo bf_nfcom_document_view(bf_nfcom_html(array($bundle['record']),$work,$layout),($data['embedded'] ?? '')==='1',($data['print'] ?? '')==='1');
             }else{
                 $pdf=bf_nfcom_pdf_file(array($bundle['record']),$work,$layout);header('Content-Type: application/pdf');header('X-Frame-Options: SAMEORIGIN');header('Content-Disposition: '.(($data['download'] ?? '')==='1'?'attachment':'inline').'; filename="PREVIA-DANFE-COM-'.$bundle['record']['NUMERO'].'.pdf"');readfile($pdf);
             }
