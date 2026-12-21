@@ -84,7 +84,9 @@ $(document).ready(function() {
 
 <?php
 
-$busca      = $_GET['busca'] ?? '';
+require_once __DIR__.'/nfcom_pagination.php';
+bf_nfcom_prepare_filters($link);
+$busca = mysqli_real_escape_string($link,$_GET['busca']);
 $mes_get    = $_GET['mes'] ?? date('m');
 $ano_get    = $_GET['ano'] ?? date('Y');
 $status_cap = $_GET['status'] ?? '%';
@@ -95,22 +97,6 @@ $data_inicial_sql = "$ano_get-$mes_get-01";
 $data_final_sql   = date('Y-m-t', strtotime($data_inicial_sql));
 
 
-
-$servicos_avulsos = [];
-$q_mlanc = mysqli_query($link, "SELECT idlanc, tipo, SUM(valor) AS total_valor FROM sis_mlanc GROUP BY idlanc, tipo");
-if ($q_mlanc && mysqli_num_rows($q_mlanc) > 0) {
-    while ($m = mysqli_fetch_assoc($q_mlanc)) {
-        $idlanc = $m['idlanc'];
-        $valor  = (float)$m['total_valor'];
-        $tipo   = strtolower(trim($m['tipo']));
-        if (!isset($servicos_avulsos[$idlanc])) $servicos_avulsos[$idlanc] = 0;
-        if ($tipo === 'desconto') {
-            $servicos_avulsos[$idlanc] -= $valor;
-        } else {
-            $servicos_avulsos[$idlanc] += $valor;
-        }
-    }
-}
 
 $ano  = $ano_get;
 $ano2 = substr($ano, 2, 2);
@@ -161,17 +147,15 @@ WHERE
     AND n.emissao BETWEEN '$data_inicial_sql' AND '$data_final_sql'
     AND l.status LIKE '$status_cap'
     AND UPPER(TRIM(n.status)) IN ('PROCESSAMENTO', 'PREPROCESSAMENTO', 'PENDENTE')
-ORDER BY c.nome ASC
+ORDER BY c.nome ASC, n.uuid_nfcom ASC
 ";
 
 
 
-$result = mysqli_query($link, $query);
-if (!$result) {
-    echo mysqli_error($link);
-}
+list($result,$servicos_avulsos,$bfPage)=bf_nfcom_page_query($link,$query,'tit_id');
 ?>
 
+<div class="container mb-2 bf-nfcom-tools"><a class="btn btn-outline-secondary" href="nfcom_print_settings.php">Modelo DANFE-COM</a><button type="button" class="btn btn-outline-primary btn-sm bf-nfcom-mail-config">Configurar envio de e-mail</button><button type="button" class="btn btn-outline-secondary btn-sm bf-nfcom-mail-test">Testar e-mail</button></div>
 <form id="filtro_auto" class="no_print">
     <div class="container mb-4">
         <div class="row g-3 align-items-end">
@@ -567,7 +551,7 @@ document.getElementById('reprocessar_popup').addEventListener('click', function(
 
 </div>
 </form>
-<?php mysqli_close($link); ?>
+<?php bf_nfcom_pagination($bfPage);require __DIR__.'/nfcom_mail_ui.php';mysqli_close($link); ?>
 
 
 
@@ -593,3 +577,4 @@ document.getElementById('reprocessar_popup').addEventListener('click', function(
 
     </body>
 </html>
+

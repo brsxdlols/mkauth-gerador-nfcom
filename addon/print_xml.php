@@ -5,6 +5,7 @@ require_once dirname($admin) . '/include/configure.php';
 require_once dirname($admin) . '/include/conexao.php';
 require $admin . '/sessao_admin.hhvm';
 require_once __DIR__ . '/nfcom_document_service.php';
+require_once __DIR__ . '/nfcom_document_view.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
@@ -28,7 +29,7 @@ try {
     } else {
         $html = bf_nfcom_html($records, $work);
         header('Content-Type: text/html; charset=UTF-8');
-        echo str_replace('<body>', '<body><div class="bf-toolbar"><button onclick="window.print()">Imprimir</button><span>DANFE-COM conferido com o XML autorizado. Para baixar o PDF, use Baixar PDF na listagem.</span></div>', $html);
+        echo bf_nfcom_document_view($html,($_POST['embedded'] ?? '')==='1');
     }
 } catch (Throwable $e) {
     http_response_code(422);

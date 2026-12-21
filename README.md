@@ -1,5 +1,13 @@
 # MK-Auth — Gerador NFCOM / NF DICI
 
+## Interface VPSCloud — 2.2.0
+
+- Navegação e tabelas padronizadas nas etapas de NFCom, DICI e PPP, com ações agrupadas e adaptação para celular.
+- Visualização da nota e configuração do modelo DANFE-COM em modais, com prévia antes de salvar.
+- Impressão com barra de ações e paginação compacta em A4. Notas curtas com boleto/Pix podem caber em uma página; documentos maiores continuam em páginas adicionais.
+- XML autorizado, modelos nativos e configuração de emissão são preservados. A área de cobrança usa apenas dados existentes e válidos.
+- O instalador verifica previamente a disponibilidade do carregador AppArmor quando há processos PHP confinados, evitando substituir o addon em um ambiente incompatível.
+
 ## Modelo opcional baseado no MOC — 2.0.0
 
 A configuração nativa de NFCom recebe uma seção independente para escolher o modelo do addon. O novo DANFE-COM usa o XML autorizado, inclui assinante, período, protocolo/data de autorização, itens e tributos detalhados, e apresenta cobrança existente em área separada. O modelo atual continua como padrão; modelos nativos e configurações de emissão não são alterados. Veja [referências, limites e validações](docs/modelo-moc.md).

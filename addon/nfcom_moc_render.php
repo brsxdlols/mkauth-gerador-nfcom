@@ -28,12 +28,14 @@ function bf_moc_payment($r,$work){
     $html='<section class="moc-payment"><h2>COBRANÇA / PAGAMENTO</h2><p class="moc-note">Informações de cobrança, separadas do documento fiscal acima.</p>';
     if(!empty($native['title']))$html.='<p>Título '.bf_moc_e($native['title']).' · Vencimento: '.bf_moc_e($native['due']?bf_nfcom_date(substr($native['due'],0,10)):null).' · Valor da cobrança: R$ '.bf_moc_number($native['amount'] ?? null).'</p>';
     if(strtoupper(trim($native['status'] ?? ''))==='PAGO')return $html.'<p><strong>Título consta como pago no MK-Auth.</strong></p></section>';
+    $html.='<div class="moc-payment-grid'.($barcode===null?' moc-payment-pix-only':((!$pixValid&&$pixUrl===null)?' moc-payment-bank-only':'')).'"><div class="moc-bank">';
     if($barcode!==null){$amount=substr($barcode,9,10);$nativeAmount=$native['amount'] ?? null;$match=true;if($nativeAmount!==null&&preg_match('/^\d+(?:\.\d{1,2})?$/D',(string)$nativeAmount)){$p=explode('.',$nativeAmount);$cents=ltrim($p[0].str_pad($p[1] ?? '',2,'0'),'0');$match=(int)$amount===0||ltrim($amount,'0')===$cents;}
         if($match){$image=bf_moc_barcode_image($barcode);$html.='<p><strong>Código de barras do boleto</strong> <span class="moc-note">('.bf_moc_e($source).')</span></p>';if($image)$html.='<img class="moc-barcode" alt="Código de barras do boleto" src="'.bf_moc_e($image).'">';$html.='<p class="moc-digits">'.bf_moc_e($barcode).'</p>';}else $html.='<p>Código de pagamento não exibido: valor divergente do título nativo.</p>';
     }
+    $html.='</div><div class="moc-pay-pix">';
     if($pixValid){$qr=bf_nfcom_qr_data(array('qr'=>$pix),$work);$html.='<div class="moc-pix"><img src="'.bf_moc_e($qr).'" alt="QR Code Pix"><strong>Pix da cobrança</strong><p class="moc-pix-code">'.bf_moc_e($pix).'</p></div>';}
     elseif($pixUrl!==null)$html.='<p><a href="'.bf_moc_e($pixUrl).'">Acessar a cobrança Pix informada no XML</a></p>';
-    return $html.'</section>';
+    return $html.'</div></div></section>';
 }
 function bf_moc_authorized_at($r){$value=$r['moc']['authorized_at'] ?? null;if($value===null)return null;$date=new DateTimeImmutable($value);$uf=$r['PROVEDORESTADO'] ?? '';$zones=array('AC'=>'America/Rio_Branco','AM'=>'America/Manaus','RR'=>'America/Boa_Vista','RO'=>'America/Porto_Velho','MT'=>'America/Cuiaba','MS'=>'America/Campo_Grande');return $date->setTimezone(new DateTimeZone($zones[$uf] ?? 'America/Sao_Paulo'))->format('d/m/Y H:i:s P');}
 function bf_nfcom_moc_html($records,$work){

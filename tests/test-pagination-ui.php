@@ -17,11 +17,11 @@ foreach (array(1,3,6) as $page) {
     if ($page === 1) assert_ui(strpos($html, 'aria-disabled="true">Anterior') !== false, 'Anterior inativo na primeira pagina');
     if ($page === 6) assert_ui(strpos($html, 'aria-disabled="true">Pr&#243;xima') !== false, 'Proxima inativa na ultima pagina');
 }
-foreach (array('index.hhvm','nfcom_concluidas.hhvm','nfcom_concluidas_2.hhvm','nfcom_pagina.hhvm') as $file) {
+foreach (array('index.hhvm','nfcom_concluidas.hhvm','nfcom_concluidas_2.hhvm','nfcom_pagina.hhvm','processar_2.hhvm') as $file) {
     $source = file_get_contents(__DIR__ . '/../addon/' . $file);
     assert_ui(substr_count($source, 'bf_nfcom_pagination($bfPage)') === 1, 'Uma navegacao por tela');
     $position = strpos($source, 'bf_nfcom_pagination($bfPage)');
     assert_ui($position > strrpos($source, '</form>'), 'Navegacao apos o formulario de selecao');
     assert_ui($position > strpos($source, '</table>'), 'Navegacao apos a tabela');
 }
-echo "OK: caracteres, limites, filtros, salto e navegacao no final das quatro listagens.\n";
+echo "OK: caracteres, limites, filtros, salto e navegacao no final das cinco listagens.\n";

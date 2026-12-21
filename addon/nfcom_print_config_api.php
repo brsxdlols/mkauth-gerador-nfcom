@@ -1,6 +1,7 @@
 <?php
 $admin=dirname(__DIR__,2);require_once dirname($admin).'/include/configure.php';require_once dirname($admin).'/include/conexao.php';require $admin.'/sessao_admin.hhvm';require_once __DIR__.'/nfcom_document_service.php';
 require_once __DIR__.'/nfcom_native_api.php';
+require_once __DIR__.'/nfcom_document_view.php';
 header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
 function bf_print_reply($status,$data){http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 try{
@@ -19,7 +20,14 @@ try{
         if(!$row)throw new RuntimeException('Nenhuma NFCom concluida encontrada para a previa.');
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         $bundle=bf_nfcom_bundle($LOADMYSQL,$row['uuid_nfcom']);$work=bf_nfcom_workdir();
-        try{$pdf=bf_nfcom_pdf_file(array($bundle['record']),$work,$layout);header('Content-Type: application/pdf');header('X-Frame-Options: SAMEORIGIN');header('Content-Disposition: inline; filename="PREVIA-DANFE-COM-'.$bundle['record']['NUMERO'].'.pdf"');readfile($pdf);}finally{bf_nfcom_clean_workdir($work);}
+        try{
+            if(($data['view'] ?? '')==='html'){
+                header('Content-Type: text/html; charset=UTF-8');header('X-Frame-Options: SAMEORIGIN');
+                echo bf_nfcom_document_view(bf_nfcom_html(array($bundle['record']),$work,$layout),($data['embedded'] ?? '')==='1');
+            }else{
+                $pdf=bf_nfcom_pdf_file(array($bundle['record']),$work,$layout);header('Content-Type: application/pdf');header('X-Frame-Options: SAMEORIGIN');header('Content-Disposition: '.(($data['download'] ?? '')==='1'?'attachment':'inline').'; filename="PREVIA-DANFE-COM-'.$bundle['record']['NUMERO'].'.pdf"');readfile($pdf);
+            }
+        }finally{bf_nfcom_clean_workdir($work);}
         exit;
     }
     bf_print_reply(200,array('layout'=>bf_nfcom_print_layout_save($data['layout'] ?? null),'message'=>'Modelo do addon salvo. A impressao nativa do MK-Auth permanece com sua configuracao original.'));

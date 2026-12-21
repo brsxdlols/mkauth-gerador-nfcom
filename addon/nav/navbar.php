@@ -1,111 +1,25 @@
 <?php
-$current_page = basename($_SERVER['PHP_SELF']);
+$current_page=basename($_SERVER['PHP_SELF']);
+$vpsPages=array(
+ 'index.hhvm'=>array('01','Gerar','Gerar NFCom','Selecione os títulos e prepare as notas.'),
+ 'processar_2.hhvm'=>array('02','Validar','Validar NFCom','Confira o processamento e acompanhe a autorização.'),
+ 'nfcom_concluidas.hhvm'=>array('03','Concluídas','NFCom concluídas','Visualize, imprima, baixe e envie os documentos autorizados.'),
+ 'nfcom_pagina.hhvm'=>array('04','Rejeitadas e canceladas','Rejeitadas e canceladas','Consulte o retorno fiscal e os documentos desta etapa.'),
+ 'dici_mensal.php'=>array('D','DICI mensal','DICI mensal','Prepare e consulte os arquivos mensais.'),
+ 'trimestral.php'=>array('P','PPP trimestral','PPP trimestral','Prepare os dados de referência do período.'),
+ 'ativarnfdici.php'=>array('A','Ativar DICI/NF','Ativação fiscal','Organize a marcação de clientes para os relatórios.'),
+ 'demo.php'=>array('?','Guia NFCom','Guia NFCom','Orientações para a operação fiscal.'));
+$vpsActive=$vpsPages[$current_page] ?? $vpsPages['nfcom_concluidas.hhvm'];
+if($current_page==='nfcom_concluidas_2.hhvm'){$vpsActive=$vpsPages['nfcom_concluidas.hhvm'];$current_page='nfcom_concluidas.hhvm';}
 ?>
-
-
-
-<div class="d-flex justify-content-center align-items-center" style="height: 50px;">
-    <ul class="list-unstyled mb-0">
-        <li style="color: blue; font-size: 18px;"><?php echo $Manifest->{'name'} . " V " . $Manifest->{'version'}; ?></li>
-    </ul>
-</div>
-
-    </ul>
+<link rel="stylesheet" href="nfcom_workspace.css?v=2.2.0">
+<section class="vps-workspace-head" aria-label="NFCom e DICI">
+ <div class="vps-workspace-brand"><span class="vps-cloud-mark" aria-hidden="true">V</span><div><span class="vps-eyebrow">VPSCLOUD · NFCom e DICI</span><h1><?=htmlspecialchars($vpsActive[2],ENT_QUOTES,'UTF-8')?></h1><p><?=htmlspecialchars($vpsActive[3],ENT_QUOTES,'UTF-8')?></p></div></div>
+ <div class="vps-header-actions"><span class="vps-version">v<?=htmlspecialchars($Manifest->version ?? '2.2.0',ENT_QUOTES,'UTF-8')?></span><a class="vps-button vps-model-link" href="nfcom_print_settings.php">Modelo DANFE-COM</a></div>
+</section>
+<nav class="vps-workspace-nav" aria-label="Etapas fiscais">
+ <?php foreach($vpsPages as $path=>$page): ?><a href="<?=$path?>" <?=($path===$current_page)?'aria-current="page"':''?>><span aria-hidden="true"><?=$page[0]?></span><?=htmlspecialchars($page[1],ENT_QUOTES,'UTF-8')?></a><?php endforeach; ?>
+ <a href="#" onclick="abrirGuiaAnatel(); return false;"><span aria-hidden="true">↗</span>Envio à ANATEL</a>
 </nav>
-
-
-<style>
-.bullet {
-    font-size: 12px;
-    color: #999;
-    margin-left: 6px;
-}
-</style>
-
-
-<div class="menu-horizontal">
-            <ul>
-                <li>
-            <a href="index.hhvm" class="<?= ($current_page == 'index.hhvm') ? 'active' : '' ?>">
-            Gerar 1º Etapa
-        </a>
-
-        <li>
-            <a href="processar_2.hhvm" class="<?= ($current_page == 'processar_2.hhvm') ? 'active' : '' ?>">
-                Validar 2º Etapa
-            </a>
-              </li>
-        <li>
-            <a href="nfcom_concluidas.hhvm" class="<?= ($current_page == 'nfcom_concluidas.hhvm') ? 'active' : '' ?>">
-                <i class="bi bi-receipt" style="color: #00ff22ff;"></i> NFCom Cocluidas
-            </a>
-        </li>
-                    <li>
-            <a href="nfcom_pagina.hhvm" class="<?= ($current_page == 'nfcom_pagina.hhvm') ? 'active' : '' ?>">
-                <i class="bi bi-file-excel" style="color: #ff0606ff;"></i>Rejeitadas/Cancelada
-            </a>
-        </li>
-        <li>
-            <a href="dici_mensal.php" class="<?= ($current_page == 'dici_mensal.php') ? 'active' : '' ?>">
-                <i class="bi bi-receipt-cutoff" style="color: #0d6efd;"></i> Dici Mensal
-            </a>
-         </li>
-        <li>
-            <a href="trimestral.php" class="<?= ($current_page == 'trimestral.php') ? 'active' : '' ?>">
-                <i class="bi bi-receipt-cutoff" style="color: #25d366;"></i> PPP Trimestral
-            </a>
-        </li>
-        <li>
-            <a href="ativarnfdici.php" class="<?= ($current_page == 'ativarnfdici.php') ? 'active' : '' ?>">
-                <i class="bi bi-journal-richtext" style="color: #25d366;"></i> Ativar Dici/NF
-            </a>
-        </li>        
-        <li>
-      <a href="demo.php" class="<?= ($current_page == 'demo.php') ? 'active' : '' ?>">
-    <i style="color: #100324ff;"></i> 📘 (Guia NFCOM)
-</a>
-        </li>
-        <li>
-            <a href="#" onclick="abrirGuiaAnatel(); return false;">
-                <i class="bi bi-send-check" style="color: #0d6efd;"></i> Como enviar à ANATEL
-            </a>
-        </li>
-    </ul>
-</div>
-
-
-<style>
-.menu-horizontal {
-    text-align: center;
-    padding: 10px 0;
-}
-.menu-horizontal ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: inline-flex;
-    gap: 2px;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-.menu-horizontal li a {
-    text-decoration: none;
-    font-size: 16px;
-    color: #333;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 6px;
-    transition: background 0.2s;
-}
-.menu-horizontal li a.active {
-    background-color: #e9ecef;
-    font-weight: bold;
-}
-.menu-horizontal li a:hover {
-    background-color: #f8f9fa;
-}
-</style>
-
-<?php include __DIR__ . '/anatel_guide.php'; ?>
+<script src="nfcom_workspace.js?v=2.2.0" defer></script>
+<?php include __DIR__.'/anatel_guide.php'; ?>

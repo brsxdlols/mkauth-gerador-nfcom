@@ -13,7 +13,7 @@ const start=async()=>{
  const preview=document.createElement('button');preview.type='button';preview.textContent='Pré-visualizar modelo';preview.style.cssText='padding:11px 18px;border:1px solid #168de2;border-radius:6px;background:white;color:#1469ab;font-size:16px';
  const numberLabel=document.createElement('label');numberLabel.htmlFor='bf-nfcom-preview-number';numberLabel.textContent='Número da NFCom para prévia (opcional)';numberLabel.style.display='block';
  const number=document.createElement('input');number.id=numberLabel.htmlFor;number.type='text';number.inputMode='numeric';number.pattern='[0-9]*';number.maxLength=12;number.placeholder='Em branco: última nota concluída';number.style.cssText='width:100%;box-sizing:border-box;min-height:44px;padding:8px;font-size:16px;margin:8px 0';
- const previewHelp=document.createElement('p');previewHelp.textContent='A prévia abre o PDF em outra aba, sem salvar o modelo, alterar o XML ou enviar e-mail.';previewHelp.style.cssText='font-size:13px;margin:6px 0 12px';
+ const previewHelp=document.createElement('p');previewHelp.textContent='Confira a nota no modal antes de salvar. A prévia usa uma NFCom já autorizada.';previewHelp.style.cssText='font-size:13px;margin:6px 0 12px';
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;flex-wrap:wrap';actions.append(preview,button);
  const result=document.createElement('p');result.setAttribute('role','status');section.append(title,info,label,select,help,numberLabel,number,previewHelp,actions,result);
  const form=document.querySelector('form[action*="executar_nfcom"]')||document.querySelector('form');
@@ -26,6 +26,11 @@ const start=async()=>{
  preview.addEventListener('click',()=>{
   if(!state)return;
   if(!/^\d{0,12}$/.test(number.value.trim())){result.textContent='Informe somente o número da NFCom.';number.focus();return;}
+  const fields={action:'preview',csrf:state.csrf,layout:select.value,number:number.value.trim()};
+  try{
+   const host=window.parent!==window&&window.parent.VpsNfcom?window.parent:window;
+   if(host.VpsNfcom){host.VpsNfcom.previewModel(fields);result.textContent='Prévia aberta. Salve o modelo quando concluir a conferência.';return;}
+  }catch{}
   const form=document.createElement('form');form.method='POST';form.action=api;form.target='_blank';form.style.display='none';
   for(const [name,value] of Object.entries({action:'preview',csrf:state.csrf,layout:select.value,number:number.value.trim()})){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input);}
   document.body.append(form);form.submit();form.remove();result.style.color='#243247';result.textContent='Prévia aberta em outra aba. O modelo salvo permanece inalterado.';
